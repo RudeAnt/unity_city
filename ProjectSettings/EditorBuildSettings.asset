@@ -14,10 +14,4 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/03_Room.unity
     guid: e7e67d1d769f788bfac2a7ffd3e60a59
-  - enabled: 1
-    path: Assets/Scenes/04_Construction.unity
-    guid: 81f9101ec9e7e9fb5b35a00cd64870c8
-  - enabled: 1
-    path: Assets/Scenes/05_DigitalTwin.unity
-    guid: 8e1119ae6a4961634ac622c8ae1e9707
   m_configObjects: {}

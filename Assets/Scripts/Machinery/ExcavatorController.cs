@@ -2,7 +2,7 @@ using UnityEngine;
 
 // ПЗ 12–16: экскаватор. Цепочка шарниров: башня → стрела → рукоять → ковш,
 // каждый шарнир — пустой объект, который поворачивается на свой угол в заданных пределах.
-// Ход: W/S/A/D. Башня: Q/E. Стрела: R/F. Рукоять: T/G. Ковш: Y/H.
+// Ход: W/S/A/D. Башня: Z/X (E занята: вход/выход из машины). Стрела: R/F. Рукоять: T/G. Ковш: Y/H.
 // Когда ковш повёрнут отверстием вверх, гранулы внутри него «фиксируются» (CargoHolder),
 // когда отверстие смотрит вниз — высыпаются. Это надёжнее честной физики сыпучего груза.
 public class ExcavatorController : TrackedMachine
@@ -51,7 +51,7 @@ public class ExcavatorController : TrackedMachine
         get
         {
             return "W/S — вперёд/назад,  A/D — поворот\n" +
-                   "Q/E — поворот башни\n" +
+                   "Z/X — поворот башни влево/вправо\n" +
                    "R/F — стрела вверх/вниз\n" +
                    "T/G — рукоять от себя/к себе\n" +
                    "Y/H — ковш зачерпнуть/высыпать";
@@ -69,7 +69,7 @@ public class ExcavatorController : TrackedMachine
         float dt = Time.fixedDeltaTime;
         DriveTracks(KeyAxis(KeyCode.W, KeyCode.S), KeyAxis(KeyCode.D, KeyCode.A));
 
-        float swingInput = KeyAxis(KeyCode.E, KeyCode.Q);
+        float swingInput = KeyAxis(KeyCode.X, KeyCode.Z);
         float boomInput = KeyAxis(KeyCode.R, KeyCode.F);
         float stickInput = KeyAxis(KeyCode.G, KeyCode.T);
         float bucketInput = KeyAxis(KeyCode.Y, KeyCode.H);

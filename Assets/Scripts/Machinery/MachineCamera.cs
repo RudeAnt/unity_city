@@ -1,7 +1,8 @@
 using UnityEngine;
 
-// ПЗ 12–16: камера стройплощадки. Плавно следует за выбранной машиной;
-// с зажатой правой кнопкой мыши вращается вокруг неё, колесо мыши — приближение.
+// ПЗ 12–16: камера техники. Плавно следует за машиной, в которой сидит игрок.
+// Мышь вращает камеру вокруг машины (если курсор захвачен; если свободен — с зажатой ПКМ),
+// колесо мыши — приближение.
 public class MachineCamera : MonoBehaviour
 {
     public Transform target;
@@ -19,11 +20,19 @@ public class MachineCamera : MonoBehaviour
     private Vector3 focus;
     private bool focusInitialized;
 
+    // Мгновенно перевести камеру на новую цель (при посадке в машину) — смотреть из-за спины.
+    public void SnapTo(Transform newTarget, float heading)
+    {
+        target = newTarget;
+        yaw = heading;
+        focusInitialized = false;
+    }
+
     private void LateUpdate()
     {
         if (target == null) return;
 
-        if (Input.GetMouseButton(1))
+        if (Cursor.lockState == CursorLockMode.Locked || Input.GetMouseButton(1))
         {
             yaw += Input.GetAxis("Mouse X") * orbitSensitivity;
             pitch -= Input.GetAxis("Mouse Y") * orbitSensitivity;

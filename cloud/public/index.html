@@ -99,7 +99,7 @@
   </section>
   <aside class="cards" id="cards">
     <div class="empty">
-      Данных пока нет. Запустите в Unity сцену <code>04_Construction</code> — она отправляет телеметрию
+      Данных пока нет. Запустите в Unity сцену <code>02_City</code> (стройплощадка в городе) — она отправляет телеметрию
       на <code>/api/telemetry</code> раз в секунду.
     </div>
   </aside>
@@ -110,6 +110,8 @@
   const POLL_MS = 500;
   const STALE_MS = 5000;        // если пакетов нет дольше — считаем, что Unity не на связи
   const WORLD_HALF = 50;        // карта показывает квадрат ±50 м
+  const SITE_HALF_X = 41;       // половины размеров забора площадки (ConstructionSiteBuilder)
+  const SITE_HALF_Z = 31.5;
   const TRAIL_POINTS = 160;
 
   const TYPE_COLORS = {
@@ -151,11 +153,11 @@
       ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, w); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, px); ctx.lineTo(w, px); ctx.stroke();
     }
-    // Забор площадки ±48 м
-    const [fx, fy] = toCanvas(-48, 48);
+    // Забор площадки: 82 × 63 м вокруг её центра (координаты приходят относительно центра)
+    const [fx, fy] = toCanvas(-SITE_HALF_X, SITE_HALF_Z);
     ctx.strokeStyle = '#b8923a';
     ctx.lineWidth = 2;
-    ctx.strokeRect(fx, fy, 96 * scale, 96 * scale);
+    ctx.strokeRect(fx, fy, SITE_HALF_X * 2 * scale, SITE_HALF_Z * 2 * scale);
 
     if (!state || !state.machines) return;
 

@@ -3,11 +3,14 @@ using UnityEngine;
 
 // ПЗ 13–16: собирает телеметрию техники (позиция, курс, скорость, рабочий орган, груз)
 // в один пакет TelemetryPacket. Скорость считается по изменению позиции между замерами.
+// Площадка стоит внутри города (02_City), поэтому координаты отправляются относительно siteOrigin —
+// центра площадки: дашборд рисует план площадки ±50 м.
 public class TelemetryCollector : MonoBehaviour
 {
     public string siteId = "construction-site-1";
     public MachineBase[] machines;
     public GranuleSpawner[] granuleSpawners;
+    public Transform siteOrigin;          // центр площадки; если не задан — мировые координаты
     public float sampleInterval = 0.25f;
 
     private Vector3[] lastPositions;
@@ -71,12 +74,13 @@ public class TelemetryCollector : MonoBehaviour
             if (machine != null)
             {
                 Transform t = machine.transform;
+                Vector3 local = siteOrigin != null ? t.position - siteOrigin.position : t.position;
                 data.id = machine.machineId;
                 data.type = machine.MachineType;
                 data.name = machine.displayName;
-                data.x = Round(t.position.x);
-                data.y = Round(t.position.y);
-                data.z = Round(t.position.z);
+                data.x = Round(local.x);
+                data.y = Round(local.y);
+                data.z = Round(local.z);
                 data.heading = Round(t.eulerAngles.y);
                 data.speed = speeds != null && i < speeds.Length ? Round(speeds[i]) : 0f;
                 data.tool = Round(machine.ToolValue);

@@ -4,17 +4,16 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Editor-инструмент (все ПЗ): меню Tools → Build All Scenes.
-// Программно собирает материалы, префабы и все пять сцен из примитивов, сохраняет их
-// в Assets/Scenes и добавляет в Build Settings. Сцены можно пересобрать в любой момент.
+// Программно собирает материалы, префабы и три сцены из примитивов (стройплощадка ПЗ 12–16
+// входит в сцену города 02_City), сохраняет их в Assets/Scenes и добавляет в Build Settings.
+// Сцены можно пересобрать в любой момент. Для batch-режима: -executeMethod SceneBuilder.BuildAllBatch
 public static class SceneBuilder
 {
     public static readonly string[] SceneOrder =
     {
         BasicsSceneBuilder.SceneName,
         CitySceneBuilder.SceneName,
-        RoomSceneBuilder.SceneName,
-        ConstructionSceneBuilder.SceneName,
-        TwinSceneBuilder.SceneName
+        RoomSceneBuilder.SceneName
     };
 
     [MenuItem("Tools/Build All Scenes")]
@@ -38,12 +37,6 @@ public static class SceneBuilder
 
     [MenuItem("Tools/Open Scene/03 Room")]
     private static void OpenRoom() { OpenScene(RoomSceneBuilder.SceneName); }
-
-    [MenuItem("Tools/Open Scene/04 Construction")]
-    private static void OpenConstruction() { OpenScene(ConstructionSceneBuilder.SceneName); }
-
-    [MenuItem("Tools/Open Scene/05 Digital Twin")]
-    private static void OpenTwin() { OpenScene(TwinSceneBuilder.SceneName); }
 
     private static void OpenScene(string sceneName)
     {
@@ -72,17 +65,11 @@ public static class SceneBuilder
             Step("Сцена 01_Basics", 0.3f);
             BasicsSceneBuilder.Build();
 
-            Step("Сцена 02_City", 0.45f);
+            Step("Сцена 02_City (город и стройплощадка)", 0.5f);
             CitySceneBuilder.Build();
 
-            Step("Сцена 03_Room", 0.6f);
+            Step("Сцена 03_Room", 0.8f);
             RoomSceneBuilder.Build();
-
-            Step("Сцена 04_Construction", 0.75f);
-            ConstructionSceneBuilder.Build();
-
-            Step("Сцена 05_DigitalTwin", 0.9f);
-            TwinSceneBuilder.Build();
 
             Step("Build Settings", 0.97f);
             RegisterScenes();
@@ -91,7 +78,7 @@ public static class SceneBuilder
 
             EditorSceneManager.OpenScene(BuildKit.ScenePath(SceneOrder[0]));
             success = true;
-            Debug.Log("SceneBuilder: все сцены собраны. Нажмите Play; F1–F5 переключают сцены.");
+            Debug.Log("SceneBuilder: все сцены собраны. Нажмите Play; F1–F3 переключают сцены.");
         }
         catch (Exception exception)
         {
@@ -103,6 +90,15 @@ public static class SceneBuilder
             EditorUtility.ClearProgressBar();
         }
         return success;
+    }
+
+    // Точка входа для командной строки:
+    // Unity -batchmode -projectPath . -executeMethod SceneBuilder.BuildAllBatch -logFile -
+    // Код выхода 0 — всё собрано, 1 — была ошибка (подробности в логе).
+    public static void BuildAllBatch()
+    {
+        bool ok = BuildAll();
+        EditorApplication.Exit(ok ? 0 : 1);
     }
 
     private static void Step(string title, float progress)

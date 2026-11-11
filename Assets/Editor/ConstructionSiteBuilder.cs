@@ -1,65 +1,95 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using static BuildKit;
 
-// Editor-инструмент, ПЗ 12–16: собирает сцену 04_Construction — стройплощадку с бульдозером,
-// экскаватором, башенным краном и самосвалом, кучами песка, камнями, кирпичами и грузами для крана.
+// Editor-инструмент, ПЗ 12–16: собирает стройплощадку внутри сцены города 02_City —
+// огороженный участок на месте юго-западного квартала с въездом с дороги z = −40,
+// бульдозер, экскаватор, башенный кран, самосвал, кучи песка, камни, кирпичи и грузы для крана.
+// Игрок садится в технику клавишей E (MachineSeat → ConstructionManager).
 // Здесь же стоит объект Cloud, который отправляет телеметрию техники в облако (цифровой двойник).
-public static class ConstructionSceneBuilder
+public static class ConstructionSiteBuilder
 {
-    public const string SceneName = "04_Construction";
+    // Центр площадки (центр забора) в координатах города и половины размеров забора.
+    public static readonly Vector3 Origin = new Vector3(-89f, 0f, -79.5f);
+    public const float HalfX = 41f;          // забор: x от −130 до −48
+    public const float HalfZ = 31.5f;        // забор: z от −111 до −48
+
+    // Ворота в северном заборе (локальная x центра и ширина проёма).
+    public const float GateLocalX = 29f;
+    public const float GateWidth = 9f;
+
+    // Мировые границы площадки по забору.
+    public static float MinX { get { return Origin.x - HalfX; } }
+    public static float MaxX { get { return Origin.x + HalfX; } }
+    public static float MinZ { get { return Origin.z - HalfZ; } }
+    public static float MaxZ { get { return Origin.z + HalfZ; } }
 
     private static Material yellow, orange, dark, glass, steel, concrete, tire, red;
+    private static Transform siteRoot;
 
-    public static void Build()
+    public static void Build(Transform parent)
     {
-        Scene scene = NewScene();
+        GameObject root = new GameObject("ConstructionSite");
+        root.transform.SetParent(parent, false);
+        root.transform.position = Origin;
+        siteRoot = root.transform;
         CreateMaterials();
-        OutdoorLighting();
-        Sun(new Vector3(52f, 40f, 0f), 1.1f, new Color(1f, 0.96f, 0.9f));
 
         BuildSite();
 
         // --- Техника (задание 1) ---
-        BulldozerController bulldozer = BuildBulldozer(new Vector3(-12f, 0f, -4f));
-        ExcavatorController excavator = BuildExcavator(new Vector3(0f, 0f, 0f));
-        CraneController crane = BuildCrane(new Vector3(16f, 0f, 14f));
-        DumpTruckController truck = BuildDumpTruck(new Vector3(6.3f, 0.15f, 0.5f));
+        BulldozerController bulldozer = BuildBulldozer(new Vector3(-23f, 0f, -3.5f));
+        ExcavatorController excavator = BuildExcavator(new Vector3(-5f, 0f, 0.5f));
+        CraneController crane = BuildCrane(new Vector3(31f, 0f, -0.5f));
+        DumpTruckController truck = BuildDumpTruck(new Vector3(1.3f, 0.15f, 1f));
 
         // --- Сыпучие грузы (задание 2) ---
-        GranuleSpawner mainPile = BuildGranulePile("SandPile_Excavator", new Vector3(0f, 0f, 8f), 200, 3.2f);
-        GranuleSpawner smallPile = BuildGranulePile("SandPile_Bulldozer", new Vector3(-12f, 0f, 4.5f), 70, 2.2f);
-        BuildStones(new Vector3(-12f, 0f, 8f));
-        BuildBricks(new Vector3(-4f, 0f, -10f));
+        GranuleSpawner mainPile = BuildGranulePile("SandPile_Excavator", new Vector3(-5f, 0f, 8.5f), 200, 3.2f);
+        GranuleSpawner smallPile = BuildGranulePile("SandPile_Bulldozer", new Vector3(-23f, 0f, 5f), 70, 2.2f);
+        BuildStones(new Vector3(-23f, 0f, 8.5f));
+        BuildBricks(new Vector3(-15f, 0f, -12.5f));
         BuildCraneCargo();
 
-        // --- Камера и диспетчер ---
-        Camera camera = MakeCamera("Main Camera", new Vector3(-12f, 12f, -16f), new Vector3(30f, 35f, 0f), true);
+        // --- Камера техники и диспетчер: игрок садится в машину по E ---
+        Camera camera = MakeCamera("MachineCamera", Vector3.zero, Vector3.zero, false);
+        camera.transform.SetParent(siteRoot, false);
+        camera.gameObject.AddComponent<AudioListener>();
         MachineCamera machineCamera = camera.gameObject.AddComponent<MachineCamera>();
+        camera.gameObject.SetActive(false);   // включается, когда игрок садится в технику
 
-        GameObject managerObject = new GameObject("ConstructionManager");
+        GameObject managerObject = Empty("ConstructionManager", siteRoot, Vector3.zero);
         ConstructionManager manager = managerObject.AddComponent<ConstructionManager>();
         manager.machines = new MachineBase[] { bulldozer, excavator, crane, truck };
         manager.machineCamera = machineCamera;
-        manager.startIndex = 1;
+
+        for (int i = 0; i < manager.machines.Length; i++)
+        {
+            MachineBase machine = manager.machines[i];
+            MachineSeat seat = machine.gameObject.AddComponent<MachineSeat>();
+            seat.machine = machine;
+            seat.manager = manager;
+            seat.highlightRenderers = machine.GetComponentsInChildren<Renderer>();
+            if (machine is TrackedMachine)
+            {
+                TrackedMachine tracked = (TrackedMachine)machine;
+                tracked.areaCenter = new Vector2(Origin.x, Origin.z);
+                tracked.areaHalfSize = new Vector2(HalfX - 2.5f, HalfZ - 2.5f);
+            }
+        }
 
         // --- Цифровой двойник: сбор и отправка телеметрии (ПЗ 13–16) ---
-        GameObject cloudObject = new GameObject("Cloud");
+        GameObject cloudObject = Empty("Cloud", siteRoot, Vector3.zero);
         TelemetryCollector collector = cloudObject.AddComponent<TelemetryCollector>();
         collector.machines = manager.machines;
         collector.granuleSpawners = new GranuleSpawner[] { mainPile, smallPile };
+        collector.siteOrigin = siteRoot;
         CloudClient client = cloudObject.AddComponent<CloudClient>();
         client.collector = collector;
+    }
 
-        Hint("ПЗ 12–16: стройплощадка",
-            "1–4 — выбрать технику (подсказки по клавишам — слева вверху)\n" +
-            "ПКМ + мышь — вращать камеру,  колесо — приблизить\n" +
-            "Экскаватор: выдвинуть рукоять (T) и опустить стрелу в кучу (F),\n" +
-            "подтянуть рукоять (G), зачерпнуть (Y), поднять стрелу (R),\n" +
-            "повернуть башню к самосвалу (E), высыпать (H, затем T)\n" +
-            "C — включить/выключить отправку телеметрии в облако");
-
-        SaveScene(scene, SceneName);
+    // Точка у ворот площадки (снаружи) — сюда удобно поставить точку появления игрока.
+    public static Vector3 GateOutside
+    {
+        get { return Origin + new Vector3(GateLocalX, 0.05f, HalfZ + 1.2f); }
     }
 
     private static void CreateMaterials()
@@ -74,30 +104,63 @@ public static class ConstructionSceneBuilder
         tire = Mat("Tire", C(25, 25, 25));
     }
 
+    private static GameObject MachineRoot(string name, Vector3 localPosition)
+    {
+        GameObject root = new GameObject(name);
+        root.transform.SetParent(siteRoot, false);
+        root.transform.localPosition = localPosition;
+        return root;
+    }
+
+    // Точка, куда игрок выходит из машины (слева от кабины).
+    private static void ExitPoint(MachineBase machine, Vector3 localPosition)
+    {
+        GameObject point = Empty("ExitPoint", machine.transform, localPosition);
+        machine.exitPoint = point.transform;
+    }
+
     // ---------- Площадка ----------
 
     private static void BuildSite()
     {
-        GameObject site = new GameObject("Site");
+        GameObject site = Empty("Site", siteRoot, Vector3.zero);
         Transform t = site.transform;
-        Material soil = Mat("SiteSoil", C(150, 125, 95));
-        PhysicMaterial groundPhysics = PhysMat("GroundPhysics", 0.9f, 0f);
 
-        // Толстая плита земли: сквозь неё не проваливаются даже быстрые гранулы.
-        GameObject ground = Box("Ground", t, new Vector3(0f, -1.5f, 0f), new Vector3(140f, 3f, 140f), soil);
-        ground.GetComponent<Collider>().sharedMaterial = groundPhysics;
+        // Покрытие площадки — тонкие плиты без коллайдера поверх земли города (y = 0).
+        Material soil = Mat("SiteSoil", C(150, 125, 95));
+        Box("SiteFloor", t, new Vector3(0f, 0.006f, 0f), new Vector3(HalfX * 2f, 0.01f, HalfZ * 2f), soil, false);
+
+        // Подъезд от дороги z = −40 к воротам (асфальт до края проезжей части).
+        Material asphalt = Mat("Asphalt", C(55, 57, 62));
+        float roadEdgeLocalZ = -46f - Origin.z;
+        float driveLength = roadEdgeLocalZ - HalfZ + 0.4f;
+        Box("Driveway", t, new Vector3(GateLocalX, 0.012f, HalfZ - 0.4f + driveLength * 0.5f),
+            new Vector3(GateWidth, 0.02f, driveLength), asphalt, false);
 
         // Забор и каркас здания — слой Decor (песок с ним не сталкивается).
         GameObject decor = Empty("Decor", t, Vector3.zero);
         Transform d = decor.transform;
         Material fence = Mat("SiteFence", C(60, 110, 160));
-        Box("Fence_N", d, new Vector3(0f, 1f, 48f), new Vector3(96.4f, 2f, 0.2f), fence);
-        Box("Fence_S", d, new Vector3(0f, 1f, -48f), new Vector3(96.4f, 2f, 0.2f), fence);
-        Box("Fence_E", d, new Vector3(48f, 1f, 0f), new Vector3(0.2f, 2f, 96.4f), fence);
-        Box("Fence_W", d, new Vector3(-48f, 1f, 0f), new Vector3(0.2f, 2f, 96.4f), fence);
+        float sx = HalfX * 2f + 0.2f;
+        float sz = HalfZ * 2f + 0.2f;
+        Box("Fence_S", d, new Vector3(0f, 1f, -HalfZ), new Vector3(sx, 2f, 0.2f), fence);
+        Box("Fence_E", d, new Vector3(HalfX, 1f, 0f), new Vector3(0.2f, 2f, sz), fence);
+        Box("Fence_W", d, new Vector3(-HalfX, 1f, 0f), new Vector3(0.2f, 2f, sz), fence);
+
+        // Северный забор с проёмом ворот.
+        float gateMin = GateLocalX - GateWidth * 0.5f;
+        float gateMax = GateLocalX + GateWidth * 0.5f;
+        float westLength = gateMin + HalfX;
+        float eastLength = HalfX - gateMax;
+        Box("Fence_N_West", d, new Vector3(-HalfX + westLength * 0.5f, 1f, HalfZ), new Vector3(westLength + 0.1f, 2f, 0.2f), fence);
+        Box("Fence_N_East", d, new Vector3(HalfX - eastLength * 0.5f, 1f, HalfZ), new Vector3(eastLength + 0.1f, 2f, 0.2f), fence);
+        Material stripe = Mat("GateStripe", C(230, 200, 60));
+        Box("GatePost_W", d, new Vector3(gateMin - 0.2f, 1.4f, HalfZ), new Vector3(0.4f, 2.8f, 0.4f), stripe);
+        Box("GatePost_E", d, new Vector3(gateMax + 0.2f, 1.4f, HalfZ), new Vector3(0.4f, 2.8f, 0.4f), stripe);
+        Box("GateSign", d, new Vector3(GateLocalX, 3.1f, HalfZ), new Vector3(GateWidth + 0.8f, 0.6f, 0.12f), stripe, false);
 
         // Недостроенное здание: колонны и перекрытия.
-        Vector3 frameCenter = new Vector3(30f, 0f, -18f);
+        Vector3 frameCenter = new Vector3(31f, 0f, -25f);
         for (int floor = 0; floor < 2; floor++)
         {
             float y = floor * 3.6f;
@@ -105,15 +168,15 @@ public static class ConstructionSceneBuilder
             {
                 for (int iz = 0; iz < 2; iz++)
                 {
-                    Box("Column", d, frameCenter + new Vector3(-6f + ix * 6f, y + 1.7f, -4f + iz * 8f),
+                    Box("Column", d, frameCenter + new Vector3(-5f + ix * 5f, y + 1.7f, -3.5f + iz * 7f),
                         new Vector3(0.5f, 3.4f, 0.5f), concrete);
                 }
             }
-            Box("Slab", d, frameCenter + new Vector3(0f, y + 3.5f, 0f), new Vector3(14f, 0.3f, 10f), concrete);
+            Box("Slab", d, frameCenter + new Vector3(0f, y + 3.5f, 0f), new Vector3(12f, 0.3f, 8f), concrete);
         }
 
         // Площадка разгрузки для крана (просто отметка на земле).
-        Box("UnloadZone", d, new Vector3(26f, 0.01f, 8f), new Vector3(6f, 0.02f, 6f), Mat("UnloadZone", C(230, 200, 60)), false);
+        Box("UnloadZone", d, new Vector3(27f, 0.015f, -13f), new Vector3(6f, 0.02f, 6f), Mat("UnloadZone", C(230, 200, 60)), false);
 
         SetLayer(decor, PhysicsLayers.Decor);
         MakeStatic(site);
@@ -123,8 +186,7 @@ public static class ConstructionSceneBuilder
 
     private static BulldozerController BuildBulldozer(Vector3 position)
     {
-        GameObject root = new GameObject("Bulldozer");
-        root.transform.position = position;
+        GameObject root = MachineRoot("Bulldozer", position);
         Transform t = root.transform;
 
         Box("TrackLeft", t, new Vector3(-1.3f, 0.45f, 0f), new Vector3(0.7f, 0.9f, 4.2f), dark);
@@ -151,6 +213,7 @@ public static class ConstructionSceneBuilder
         controller.displayName = "Бульдозер";
         controller.cameraTarget = cameraTarget.transform;
         controller.bladePivot = bladePivot.transform;
+        ExitPoint(controller, new Vector3(-2.3f, 0f, -0.6f));
 
         SetLayer(root, PhysicsLayers.Machine);
         return controller;
@@ -160,8 +223,7 @@ public static class ConstructionSceneBuilder
 
     private static ExcavatorController BuildExcavator(Vector3 position)
     {
-        GameObject root = new GameObject("Excavator");
-        root.transform.position = position;
+        GameObject root = MachineRoot("Excavator", position);
         Transform t = root.transform;
 
         Box("TrackLeft", t, new Vector3(-1.25f, 0.35f, 0f), new Vector3(0.6f, 0.7f, 4.0f), dark);
@@ -215,6 +277,7 @@ public static class ConstructionSceneBuilder
         controller.bucketCargo = holder;
         controller.maxSpeed = 2.2f;
         controller.turnSpeed = 35f;
+        ExitPoint(controller, new Vector3(-2.2f, 0f, 0.6f));
 
         // Та же поза, что задаётся при запуске, — чтобы сцена в редакторе выглядела как в игре.
         boom.transform.localRotation = Quaternion.Euler(-controller.boomAngle, 0f, 0f);
@@ -229,8 +292,7 @@ public static class ConstructionSceneBuilder
 
     private static CraneController BuildCrane(Vector3 position)
     {
-        GameObject root = new GameObject("Crane");
-        root.transform.position = position;
+        GameObject root = MachineRoot("Crane", position);
         Transform t = root.transform;
 
         Box("Base", t, new Vector3(0f, 0.3f, 0f), new Vector3(4f, 0.6f, 4f), concrete);
@@ -265,6 +327,7 @@ public static class ConstructionSceneBuilder
         controller.cable = cable.transform;
         controller.trolleyPosition = 8f;
         controller.cableLength = 8f;
+        ExitPoint(controller, new Vector3(-3.2f, 0f, 0f));
 
         SetLayer(root, PhysicsLayers.Machine);
         return controller;
@@ -272,13 +335,13 @@ public static class ConstructionSceneBuilder
 
     private static void BuildCraneCargo()
     {
-        Transform parent = new GameObject("CraneCargo").transform;
+        Transform parent = Empty("CraneCargo", siteRoot, Vector3.zero).transform;
         Vector3[] positions =
         {
-            new Vector3(16f, 0.45f, 23f),
-            new Vector3(18.2f, 0.45f, 23f),
-            new Vector3(17.1f, 1.3f, 23f),
-            new Vector3(23f, 0.45f, 17f)
+            new Vector3(34f, 0.45f, 10f),
+            new Vector3(36.2f, 0.45f, 10f),
+            new Vector3(35.1f, 1.3f, 10f),
+            new Vector3(36f, 0.45f, -12f)
         };
         for (int i = 0; i < positions.Length; i++)
         {
@@ -293,8 +356,7 @@ public static class ConstructionSceneBuilder
 
     private static DumpTruckController BuildDumpTruck(Vector3 position)
     {
-        GameObject root = new GameObject("DumpTruck");
-        root.transform.position = position;
+        GameObject root = MachineRoot("DumpTruck", position);
         Transform t = root.transform;
 
         Box("Chassis", t, new Vector3(0f, 1.0f, 0f), new Vector3(1.9f, 0.4f, 6.6f), dark);
@@ -344,6 +406,7 @@ public static class ConstructionSceneBuilder
         controller.bedPivot = bedPivot.transform;
         controller.tailgate = tailgate;
         controller.bedCargo = holder;
+        ExitPoint(controller, new Vector3(-2.1f, 0f, 2.4f));
 
         return controller;
     }
@@ -386,8 +449,7 @@ public static class ConstructionSceneBuilder
 
     private static GranuleSpawner BuildGranulePile(string name, Vector3 position, int count, float areaSide)
     {
-        GameObject go = new GameObject(name);
-        go.transform.position = position;
+        GameObject go = Empty(name, siteRoot, position);
         GranuleSpawner spawner = go.AddComponent<GranuleSpawner>();
         spawner.granulePrefab = PrefabFactory.Granule;
         spawner.count = count;
@@ -397,7 +459,7 @@ public static class ConstructionSceneBuilder
 
     private static void BuildStones(Vector3 center)
     {
-        Transform parent = new GameObject("Stones").transform;
+        Transform parent = Empty("Stones", siteRoot, Vector3.zero).transform;
         Material stone = Mat("Stone", C(120, 118, 112));
         System.Random random = new System.Random(7);
         for (int i = 0; i < 10; i++)
@@ -415,7 +477,7 @@ public static class ConstructionSceneBuilder
 
     private static void BuildBricks(Vector3 center)
     {
-        Transform parent = new GameObject("Bricks").transform;
+        Transform parent = Empty("Bricks", siteRoot, Vector3.zero).transform;
         Material brick = Mat("Brick", C(175, 80, 55));
         Material pallet = Mat("Pallet", C(160, 125, 80));
 

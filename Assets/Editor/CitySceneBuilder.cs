@@ -6,6 +6,7 @@ using static BuildKit;
 // (дороги, тротуары, здания, деревья, фонари, площадь), светофоры, пути машин и пешеходов,
 // вокзал с поездом, аэродром с самолётом, игрока и портал в комнату.
 // План города: две дороги север–юг (x = ±40) и две запад–восток (z = ±40), между ними 9 кварталов.
+// Юго-западный квартал отдан под стройплощадку ПЗ 12–16 (ConstructionSiteBuilder).
 public static class CitySceneBuilder
 {
     public const string SceneName = "02_City";
@@ -51,7 +52,11 @@ public static class CitySceneBuilder
         BuildPlaza(s);
         BuildStation(s);
         BuildRunway(s);
+        BuildSiteSidewalks(s);
         MakeStatic(staticRoot);
+
+        // --- Стройплощадка с техникой (ПЗ 12–16) ---
+        ConstructionSiteBuilder.Build(null);
 
         // --- Динамические объекты (ПЗ 6–7) ---
         GameObject dynamicRoot = new GameObject("City_Dynamic");
@@ -72,7 +77,10 @@ public static class CitySceneBuilder
             "Мышь — обзор,  WASD — ходьба,  Shift — бег,  Space — прыжок\n" +
             "Esc — освободить курсор, щелчок — снова захватить\n" +
             "Портал в комнату — фиолетовая арка на площади\n" +
-            "Вокзал с поездом — на юге, аэродром — на севере");
+            "Вокзал с поездом — на юге, аэродром — на севере\n" +
+            "Стройплощадка — юго-западный квартал, ворота с дороги у перекрёстка (−40; −40)\n" +
+            "Подойдите к машине: E — сесть, в машине E — выйти\n" +
+            "C — включить/выключить отправку телеметрии в облако");
 
         SaveScene(scene, SceneName);
     }
@@ -183,6 +191,7 @@ public static class CitySceneBuilder
             for (int iz = 0; iz < 3; iz++)
             {
                 if (ix == 1 && iz == 1) continue; // центральный квартал — площадь
+                if (ix == 0 && iz == 0) continue; // юго-западный квартал — стройплощадка
 
                 float x0 = BlockMin[ix], x1 = BlockMax[ix];
                 float z0 = BlockMin[iz], z1 = BlockMax[iz];
@@ -224,6 +233,29 @@ public static class CitySceneBuilder
                 PlaceStreetFurniture(block, x0, x1, z0, z1);
             }
         }
+    }
+
+    // Тротуары вдоль забора стройплощадки (на месте краёв квартала) с разрывом под въезд.
+    private static void BuildSiteSidewalks(Transform parent)
+    {
+        Transform walks = Empty("SiteSidewalks", parent, Vector3.zero).transform;
+        float fenceZ = ConstructionSiteBuilder.MaxZ;        // −48
+        float fenceX = ConstructionSiteBuilder.MaxX;        // −48
+        float roadEdge = -RoadCenter - RoadHalfWidth;       // −46
+        float gateCenter = ConstructionSiteBuilder.Origin.x + ConstructionSiteBuilder.GateLocalX;
+        float gateMin = gateCenter - ConstructionSiteBuilder.GateWidth * 0.5f;
+        float gateMax = gateCenter + ConstructionSiteBuilder.GateWidth * 0.5f;
+        float depth = roadEdge - fenceZ;
+        float zMid = (roadEdge + fenceZ) * 0.5f;
+
+        // Северная сторона: от края квартала (x = −100) до ворот и от ворот до угла.
+        Box("Sidewalk_N_W", walks, new Vector3((BlockMin[0] + gateMin) * 0.5f, PadHeight * 0.5f, zMid),
+            new Vector3(gateMin - BlockMin[0], PadHeight, depth), padMaterial);
+        Box("Sidewalk_N_E", walks, new Vector3((gateMax + roadEdge) * 0.5f, PadHeight * 0.5f, zMid),
+            new Vector3(roadEdge - gateMax, PadHeight, depth), padMaterial);
+        // Восточная сторона вдоль дороги x = −40.
+        Box("Sidewalk_E", walks, new Vector3((fenceX + roadEdge) * 0.5f, PadHeight * 0.5f, (BlockMin[0] + fenceZ) * 0.5f),
+            new Vector3(roadEdge - fenceX, PadHeight, fenceZ - BlockMin[0]), padMaterial);
     }
 
     // Здание: коробка с BoxCollider, надстройка на крыше и «ленты» окон (без коллайдеров).

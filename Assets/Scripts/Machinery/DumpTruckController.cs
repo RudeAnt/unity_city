@@ -90,7 +90,7 @@ public class DumpTruckController : MachineBase
 
         float throttle = KeyAxis(KeyCode.W, KeyCode.S);
         float steerInput = KeyAxis(KeyCode.D, KeyCode.A);
-        bool handbrake = !isControlled || Input.GetKey(KeyCode.Space);
+        bool handbrake = !isControlled || KeyHeld(KeyCode.Space);
 
         float forwardSpeed = Vector3.Dot(body.velocity, transform.forward);
         float speedKmh = Mathf.Abs(forwardSpeed) * 3.6f;

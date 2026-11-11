@@ -3,12 +3,12 @@ using UnityEngine.SceneManagement;
 
 // Общая система (все ПЗ): один объект на всю игру, переживает смену сцен.
 // Хранит состояние игрока между сценами (точка появления, свет в комнате),
-// переключает сцены по F1–F5 и ставит игрока на нужную точку после загрузки.
+// переключает сцены по F1–F3 и ставит игрока на нужную точку после загрузки.
 public class GameManager : MonoBehaviour
 {
     public static readonly string[] SceneNames =
     {
-        "01_Basics", "02_City", "03_Room", "04_Construction", "05_DigitalTwin"
+        "01_Basics", "02_City", "03_Room"
     };
 
     public static GameManager Instance { get; private set; }
@@ -116,9 +116,9 @@ public class GameManager : MonoBehaviour
     {
         if (!showSceneBar) return;
         string current = SceneManager.GetActiveScene().name;
-        string text = "F1 Основы   F2 Город   F3 Комната   F4 Стройка   F5 Двойник   |   сцена: " + current;
+        string text = "F1 Основы   F2 Город (со стройкой)   F3 Комната   |   сцена: " + current;
         GUI.color = new Color(1f, 1f, 1f, 0.85f);
-        GUI.Box(new Rect(Screen.width - 630, 6, 624, 24), text);
+        GUI.Box(new Rect(Screen.width - 500, 6, 494, 24), text);
         GUI.color = Color.white;
     }
 }

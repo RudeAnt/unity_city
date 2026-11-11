@@ -11,7 +11,8 @@ public abstract class TrackedMachine : MachineBase
     public float acceleration = 4f;
     public float turnSpeed = 45f;          // градусов в секунду
     public float turnAcceleration = 150f;
-    public float areaLimit = 45f;          // машина не выезжает за пределы площадки ±areaLimit
+    public Vector2 areaCenter = Vector2.zero;            // центр площадки (мировые x, z)
+    public Vector2 areaHalfSize = new Vector2(45f, 45f);  // машина не выезжает за пределы площадки
 
     protected Rigidbody body;
     protected float currentSpeed;
@@ -37,8 +38,8 @@ public abstract class TrackedMachine : MachineBase
 
         Quaternion rotation = body.rotation * Quaternion.Euler(0f, currentTurn * dt, 0f);
         Vector3 position = body.position + rotation * Vector3.forward * (currentSpeed * dt);
-        position.x = Mathf.Clamp(position.x, -areaLimit, areaLimit);
-        position.z = Mathf.Clamp(position.z, -areaLimit, areaLimit);
+        position.x = Mathf.Clamp(position.x, areaCenter.x - areaHalfSize.x, areaCenter.x + areaHalfSize.x);
+        position.z = Mathf.Clamp(position.z, areaCenter.y - areaHalfSize.y, areaCenter.y + areaHalfSize.y);
 
         body.MoveRotation(rotation);
         body.MovePosition(position);
