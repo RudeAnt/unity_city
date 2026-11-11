@@ -277,7 +277,7 @@ public static class CitySceneBuilder
         Vector3 size = ModelSize(path);
         if (size.x > 0.01f)
         {
-            float scale = Mathf.Clamp(Mathf.Min(width / size.x, depth / size.z), 0.5f, 4f);
+            float scale = Mathf.Clamp(Mathf.Min(width / size.x, depth / size.z), 0.5f, 16f);
             Bounds b;
             GameObject model = Model(path, "Building", parent, basePosition, scale, out b);
             if (model != null)

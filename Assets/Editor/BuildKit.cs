@@ -465,7 +465,11 @@ public static class BuildKit
         Bounds b = rs[0].bounds;
         for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
         // Центр по XZ — в начало координат, низ — на y=0, затем равномерный масштаб.
-        inst.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z) * scale;
+        // bounds — в мировых координатах, а корень уже стоит на своём месте: переводим в локальные.
+        Vector3 rootPos = root.transform.position;
+        inst.transform.localPosition = new Vector3(-(b.center.x - rootPos.x), -(b.min.y - rootPos.y), -(b.center.z - rootPos.z)) * scale;
+        Debug.Log("KenneyModel " + name + " size=" + b.size + " scale=" + scale + " renderers=" + rs.Length
+            + " enabled=" + rs[0].enabled + " mat=" + (rs[0].sharedMaterial != null ? rs[0].sharedMaterial.name : "NONE"));
         inst.transform.localScale = Vector3.one * scale;
         bounds = new Bounds(new Vector3(0f, b.size.y * scale * 0.5f, 0f), b.size * scale);
         return root;
