@@ -121,8 +121,18 @@ public static class CitySceneBuilder
 
     private static void BuildGround(Transform parent)
     {
-        // Толстая плита: верхняя грань на высоте y = 0.
-        Box("Ground", parent, new Vector3(0f, -1f, -10f), new Vector3(720f, 2f, 420f), grass);
+        // Толстая плита: верхняя грань на высоте y = 0, с проёмом под Terrain стройплощадки.
+        float x0 = -360f, x1 = 360f, z0 = -220f, z1 = 200f;
+        Rect hole = ConstructionSiteBuilder.TerrainRect;
+        GroundPiece(parent, "Ground_W", x0, hole.xMin, z0, z1);
+        GroundPiece(parent, "Ground_E", hole.xMax, x1, z0, z1);
+        GroundPiece(parent, "Ground_S", hole.xMin, hole.xMax, z0, hole.yMin);
+        GroundPiece(parent, "Ground_N", hole.xMin, hole.xMax, hole.yMax, z1);
+    }
+
+    private static void GroundPiece(Transform parent, string name, float xa, float xb, float za, float zb)
+    {
+        Box(name, parent, new Vector3((xa + xb) * 0.5f, -1f, (za + zb) * 0.5f), new Vector3(xb - xa, 2f, zb - za), grass);
     }
 
     private static void BuildRoads(Transform parent)

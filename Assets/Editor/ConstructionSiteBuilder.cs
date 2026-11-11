@@ -23,6 +23,23 @@ public static class ConstructionSiteBuilder
     public static float MinZ { get { return Origin.z - HalfZ; } }
     public static float MaxZ { get { return Origin.z + HalfZ; } }
 
+    // Изменяемый рельеф (доп. задание): Terrain 60×60 м, центр в локальных координатах площадки.
+    public static readonly Vector2 TerrainCenterLocal = new Vector2(-9f, 0.5f);
+    public const float TerrainSize = 60f;
+    public const float TerrainHeight = 8f;      // размер TerrainData по Y
+    public const float TerrainDepth = 4f;       // запас вниз от нулевого уровня (копать можно до 3 м)
+    public const int TerrainResolution = 257;   // 513 вчетверо дороже при SyncHeightmap, 257 даёт шаг 0.23 м
+    public const string TerrainFolder = "Assets/Terrain";
+
+    public static Rect TerrainRect
+    {
+        get
+        {
+            return new Rect(Origin.x + TerrainCenterLocal.x - TerrainSize * 0.5f,
+                Origin.z + TerrainCenterLocal.y - TerrainSize * 0.5f, TerrainSize, TerrainSize);
+        }
+    }
+
     private static Material yellow, orange, dark, glass, steel, concrete, tire, red;
     private static Transform siteRoot;
 
@@ -128,7 +145,13 @@ public static class ConstructionSiteBuilder
 
         // Покрытие площадки — тонкие плиты без коллайдера поверх земли города (y = 0).
         Material soil = Mat("SiteSoil", C(150, 125, 95));
-        Box("SiteFloor", t, new Vector3(0f, 0.006f, 0f), new Vector3(HalfX * 2f, 0.01f, HalfZ * 2f), soil, false);
+        Rect r = TerrainRect;
+        float tx0 = r.xMin - Origin.x, tx1 = r.xMax - Origin.x, tz0 = r.yMin - Origin.z, tz1 = r.yMax - Origin.z;
+        FloorStrip(t, "SiteFloor_W", -HalfX, tx0, -HalfZ, HalfZ, soil);
+        FloorStrip(t, "SiteFloor_E", tx1, HalfX, -HalfZ, HalfZ, soil);
+        FloorStrip(t, "SiteFloor_S", tx0, tx1, -HalfZ, tz0, soil);
+        FloorStrip(t, "SiteFloor_N", tx0, tx1, tz1, HalfZ, soil);
+        BuildTerrain();
 
         // Подъезд от дороги z = −40 к воротам (асфальт до края проезжей части).
         Material asphalt = Mat("Asphalt", C(55, 57, 62));
@@ -180,6 +203,90 @@ public static class ConstructionSiteBuilder
 
         SetLayer(decor, PhysicsLayers.Decor);
         MakeStatic(site);
+    }
+
+    private static void FloorStrip(Transform parent, string name, float xa, float xb, float za, float zb, Material material)
+    {
+        if (xb - xa < 0.01f || zb - za < 0.01f) return;
+        Box(name, parent, new Vector3((xa + xb) * 0.5f, 0.006f, (za + zb) * 0.5f), new Vector3(xb - xa, 0.01f, zb - za), material, false);
+    }
+
+    // Terrain площадки: процедурная текстура, TerrainLayer и TerrainData создаются кодом и хранятся
+    // в Assets/Terrain. Нулевой уровень = TerrainDepth над дном (нормированная высота 0.5).
+    private static void BuildTerrain()
+    {
+        if (!UnityEditor.AssetDatabase.IsValidFolder(TerrainFolder)) UnityEditor.AssetDatabase.CreateFolder("Assets", "Terrain");
+
+        Texture2D texture = LoadOrCreate(TerrainFolder + "/SiteSoil_Albedo.asset",
+            () => new Texture2D(128, 128, TextureFormat.RGBA32, true));
+        System.Random random = new System.Random(11);
+        Color baseColor = C(150, 122, 90);
+        Color[] pixels = new Color[128 * 128];
+        for (int y = 0; y < 128; y++)
+        {
+            for (int x = 0; x < 128; x++)
+            {
+                // Периодический шум (синусы с целым числом периодов) — текстура бесшовная.
+                float u = x / 128f * Mathf.PI * 2f, v = y / 128f * Mathf.PI * 2f;
+                float n = 0.5f * Mathf.Sin(u * 3f + Mathf.Cos(v * 2f)) * Mathf.Cos(v * 3f)
+                        + 0.25f * Mathf.Sin(u * 7f + v * 5f) + 0.25f * ((float)random.NextDouble() - 0.5f) * 2f;
+                pixels[y * 128 + x] = baseColor * (0.85f + 0.12f * n);
+            }
+        }
+        texture.SetPixels(pixels);
+        texture.wrapMode = TextureWrapMode.Repeat;
+        texture.filterMode = FilterMode.Trilinear;
+        texture.Apply(true);
+        UnityEditor.EditorUtility.SetDirty(texture);
+
+        TerrainLayer layer = LoadOrCreate(TerrainFolder + "/SiteSoil.terrainlayer", () => new TerrainLayer());
+        layer.diffuseTexture = texture;
+        layer.tileSize = new Vector2(4f, 4f);
+        layer.smoothness = 0.05f;
+        UnityEditor.EditorUtility.SetDirty(layer);
+
+        TerrainData data = LoadOrCreate(TerrainFolder + "/SiteTerrainData.asset", () => new TerrainData());
+        data.heightmapResolution = TerrainResolution;
+        data.size = new Vector3(TerrainSize, TerrainHeight, TerrainSize);
+        data.alphamapResolution = 16;
+        data.baseMapResolution = 16;
+        data.terrainLayers = new TerrainLayer[] { layer };
+        float[,] heights = new float[TerrainResolution, TerrainResolution];
+        float zero = TerrainDepth / TerrainHeight;
+        for (int z = 0; z < TerrainResolution; z++)
+            for (int x = 0; x < TerrainResolution; x++) heights[z, x] = zero;
+        data.SetHeights(0, 0, heights);
+        UnityEditor.EditorUtility.SetDirty(data);
+
+        Shader shader = Shader.Find("Nature/Terrain/Standard");
+        if (shader == null) shader = Shader.Find("Nature/Terrain/Diffuse");
+        Material material = LoadOrCreate(TerrainFolder + "/SiteTerrain.mat", () => new Material(shader));
+        material.shader = shader;
+        UnityEditor.EditorUtility.SetDirty(material);
+        UnityEditor.AssetDatabase.SaveAssets();
+
+        GameObject go = Terrain.CreateTerrainGameObject(data);
+        go.name = "SiteTerrain";
+        go.transform.SetParent(siteRoot, true);
+        Rect r = TerrainRect;
+        go.transform.position = new Vector3(r.xMin, -TerrainDepth, r.yMin);
+        Terrain terrain = go.GetComponent<Terrain>();
+        terrain.materialTemplate = material;
+        terrain.heightmapPixelError = 4f;
+        terrain.basemapDistance = 300f;
+        go.GetComponent<TerrainCollider>().sharedMaterial = PhysMat("GroundPhysics", 0.9f, 0f);
+        go.AddComponent<DeformableTerrain>();
+    }
+
+    private static T LoadOrCreate<T>(string path, System.Func<T> create) where T : Object
+    {
+        T asset = UnityEditor.AssetDatabase.LoadAssetAtPath<T>(path);
+        if (asset == null)
+        {
+            asset = create();
+            UnityEditor.AssetDatabase.CreateAsset(asset, path);
+        }
+        return asset;
     }
 
     // ---------- Бульдозер ----------
@@ -454,6 +561,7 @@ public static class ConstructionSiteBuilder
         spawner.granulePrefab = PrefabFactory.Granule;
         spawner.count = count;
         spawner.areaSize = new Vector3(areaSide, 3f, areaSide);
+        spawner.rescueBelowY = -TerrainDepth - 2f;   // в ямах гранулы могут лежать ниже нуля
         return spawner;
     }
 
