@@ -1,0 +1,13 @@
+{
+  "name": "unity-digital-twin-cloud",
+  "version": "1.0.0",
+  "description": "Облачный сервер цифрового двойника стройплощадки (ПЗ 13-16): принимает телеметрию из Unity и показывает дашборд",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
