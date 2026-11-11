@@ -271,6 +271,28 @@ public static class CitySceneBuilder
     // Здание: коробка с BoxCollider, надстройка на крыше и «ленты» окон (без коллайдеров).
     private static void Building(Transform parent, Vector3 basePosition, float width, float depth, float height)
     {
+        // Модель Kenney City Kit (Suburban): подбираем по размеру участка; коллайдер — BoxCollider по габаритам.
+        string path = "kenney_city-kit-suburban_20/Models/FBX format/building-type-"
+            + (char)('a' + random.Next(21)) + ".fbx";
+        Vector3 size = ModelSize(path);
+        if (size.x > 0.01f)
+        {
+            float scale = Mathf.Clamp(Mathf.Min(width / size.x, depth / size.z), 0.5f, 4f);
+            Bounds b;
+            GameObject model = Model(path, "Building", parent, basePosition, scale, out b);
+            if (model != null)
+            {
+                BoxCollider col = model.AddComponent<BoxCollider>();
+                col.center = b.center;
+                col.size = b.size;
+                return;
+            }
+        }
+        BuildingPrimitive(parent, basePosition, width, depth, height);
+    }
+
+    private static void BuildingPrimitive(Transform parent, Vector3 basePosition, float width, float depth, float height)
+    {
         Material wall = buildingMaterials[random.Next(buildingMaterials.Length)];
         Transform root = Empty("Building", parent, basePosition).transform;
 
@@ -307,8 +329,27 @@ public static class CitySceneBuilder
         }
     }
 
+    private static readonly string[] TreeModels =
+        { "tree_oak", "tree_default", "tree_detailed", "tree_fat", "tree_pineDefaultA", "tree_pineRoundA" };
+
     private static void MakeTree(Transform parent, Vector3 position)
     {
+        string path = "kenney_nature-kit/Models/FBX format/" + TreeModels[random.Next(TreeModels.Length)] + ".fbx";
+        Vector3 size = ModelSize(path);
+        if (size.y > 0.01f)
+        {
+            Bounds b;
+            GameObject model = Model(path, "Tree", parent, position, Rand(5.5f, 8f) / size.y, out b);
+            if (model != null)
+            {
+                CapsuleCollider col = model.AddComponent<CapsuleCollider>(); // только ствол
+                col.center = new Vector3(0f, 1.2f, 0f);
+                col.radius = 0.4f;
+                col.height = 2.4f;
+                AddCullLod(model, 0.02f);
+                return;
+            }
+        }
         GameObject root = Empty("Tree", parent, position);
         Cyl("Trunk", root.transform, new Vector3(0f, 1.2f, 0f), 0.4f, 2.4f, trunk, ColCapsule);
         float crown = Rand(2.6f, 3.6f);

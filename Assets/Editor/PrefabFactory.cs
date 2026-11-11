@@ -16,10 +16,10 @@ public static class PrefabFactory
         Player = BuildPlayer();
         Cars = new GameObject[]
         {
-            BuildCar("Car_Red", C(200, 50, 45)),
-            BuildCar("Car_Blue", C(45, 95, 190)),
-            BuildCar("Car_White", C(225, 225, 220)),
-            BuildCar("Car_Yellow", C(235, 190, 40))
+            BuildCar("Car_Red", C(200, 50, 45), "sedan"),
+            BuildCar("Car_Blue", C(45, 95, 190), "suv"),
+            BuildCar("Car_White", C(225, 225, 220), "hatchback-sports"),
+            BuildCar("Car_Yellow", C(235, 190, 40), "taxi")
         };
         Pedestrians = new GameObject[]
         {
@@ -67,7 +67,7 @@ public static class PrefabFactory
     }
 
     // Машина: кузов, кабина, колёса, фары. Один BoxCollider на корне + кинематический Rigidbody.
-    private static GameObject BuildCar(string name, Color bodyColor)
+    private static GameObject BuildCar(string name, Color bodyColor, string modelName)
     {
         Material paint = Mat(name + "_Paint", bodyColor);
         Material glass = Mat("CarGlass", C(40, 50, 60));
@@ -78,22 +78,34 @@ public static class PrefabFactory
         GameObject root = new GameObject(name);
         Transform t = root.transform;
 
-        Box("Body", t, new Vector3(0f, 0.6f, 0f), new Vector3(1.8f, 0.6f, 4.2f), paint, false);
-        Box("Cabin", t, new Vector3(0f, 1.15f, -0.2f), new Vector3(1.6f, 0.55f, 2.2f), glass, false);
-        Box("HeadlightL", t, new Vector3(-0.6f, 0.65f, 2.11f), new Vector3(0.35f, 0.18f, 0.05f), headlight, false);
-        Box("HeadlightR", t, new Vector3(0.6f, 0.65f, 2.11f), new Vector3(0.35f, 0.18f, 0.05f), headlight, false);
-        Box("TaillightL", t, new Vector3(-0.6f, 0.65f, -2.11f), new Vector3(0.35f, 0.15f, 0.05f), taillight, false);
-        Box("TaillightR", t, new Vector3(0.6f, 0.65f, -2.11f), new Vector3(0.35f, 0.15f, 0.05f), taillight, false);
-
-        float[] wheelX = { -0.9f, 0.9f };
-        float[] wheelZ = { 1.35f, -1.35f };
-        for (int ix = 0; ix < 2; ix++)
+        string path = "kenney_car-kit/Models/FBX format/" + modelName + ".fbx";
+        Vector3 size = ModelSize(path);
+        GameObject model = null;
+        if (size.z > 0.01f)
         {
-            for (int iz = 0; iz < 2; iz++)
+            Bounds mb;
+            model = Model(path, "Model", t, Vector3.zero, 4.2f / Mathf.Max(size.z, size.x), out mb); // длина ≈ 4.2 м
+        }
+        if (model == null)
+        {
+            Box("Body", t, new Vector3(0f, 0.6f, 0f), new Vector3(1.8f, 0.6f, 4.2f), paint, false);
+            Box("Cabin", t, new Vector3(0f, 1.15f, -0.2f), new Vector3(1.6f, 0.55f, 2.2f), glass, false);
+            Box("HeadlightL", t, new Vector3(-0.6f, 0.65f, 2.11f), new Vector3(0.35f, 0.18f, 0.05f), headlight, false);
+            Box("HeadlightR", t, new Vector3(0.6f, 0.65f, 2.11f), new Vector3(0.35f, 0.18f, 0.05f), headlight, false);
+            Box("TaillightL", t, new Vector3(-0.6f, 0.65f, -2.11f), new Vector3(0.35f, 0.15f, 0.05f), taillight, false);
+            Box("TaillightR", t, new Vector3(0.6f, 0.65f, -2.11f), new Vector3(0.35f, 0.15f, 0.05f), taillight, false);
+
+            float[] wheelX = { -0.9f, 0.9f };
+            float[] wheelZ = { 1.35f, -1.35f };
+            for (int ix = 0; ix < 2; ix++)
             {
-                GameObject wheel = Cyl("Wheel", t, new Vector3(wheelX[ix], 0.35f, wheelZ[iz]), 0.7f, 0.22f, tire, ColNone);
-                wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                for (int iz = 0; iz < 2; iz++)
+                {
+                    GameObject wheel = Cyl("Wheel", t, new Vector3(wheelX[ix], 0.35f, wheelZ[iz]), 0.7f, 0.22f, tire, ColNone);
+                    wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                }
             }
+
         }
 
         BoxCollider collider = root.AddComponent<BoxCollider>();

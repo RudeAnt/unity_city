@@ -446,4 +446,41 @@ public static class BuildKit
 
         return root;
     }
+
+    // Модели Kenney (бесплатные ассеты ПЗ 4–5): экземпляр FBX, отмасштабированный и поставленный основанием на y=0.
+    // Возвращает null, если файла нет (тогда вызывающий код строит примитивы). Колайдеры модели убираются.
+    public const string KenneyRoot = "Assets/ThirdParty/Kenney/";
+
+    public static GameObject Model(string relPath, string name, Transform parent, Vector3 localPosition,
+        float scale, out Bounds bounds)
+    {
+        bounds = new Bounds();
+        GameObject asset = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(KenneyRoot + relPath);
+        if (asset == null) { Debug.LogWarning("Kenney: нет модели " + relPath); return null; }
+        GameObject root = Empty(name, parent, localPosition);
+        GameObject inst = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(asset, root.transform);
+        foreach (Collider c in inst.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+        Renderer[] rs = inst.GetComponentsInChildren<Renderer>();
+        if (rs.Length == 0) { Object.DestroyImmediate(root); return null; }
+        Bounds b = rs[0].bounds;
+        for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+        // Центр по XZ — в начало координат, низ — на y=0, затем равномерный масштаб.
+        inst.transform.localPosition = new Vector3(-b.center.x, -b.min.y, -b.center.z) * scale;
+        inst.transform.localScale = Vector3.one * scale;
+        bounds = new Bounds(new Vector3(0f, b.size.y * scale * 0.5f, 0f), b.size * scale);
+        return root;
+    }
+
+    // Размер модели без масштаба (для подбора масштаба под участок).
+    public static Vector3 ModelSize(string relPath)
+    {
+        GameObject asset = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(KenneyRoot + relPath);
+        if (asset == null) return Vector3.zero;
+        GameObject tmp = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(asset);
+        Renderer[] rs = tmp.GetComponentsInChildren<Renderer>();
+        Bounds b = rs.Length > 0 ? rs[0].bounds : new Bounds();
+        for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+        Object.DestroyImmediate(tmp);
+        return b.size;
+    }
 }
