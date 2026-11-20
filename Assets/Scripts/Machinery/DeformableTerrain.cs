@@ -7,6 +7,9 @@ using UnityEngine;
 // в TerrainData уходит только изменённое окно (SetHeightsDelayLOD), а SyncHeightmap (LOD и коллайдер)
 // вызывается раз в несколько кадров. Края (frozenBorder отсчётов) не меняются — рельеф стыкуется с землёй
 // города; копать можно не глубже maxDigDepth ниже нулевого уровня; крутизна откосов ограничена (maxSlopeDegrees).
+// Окраска: в рабочую копию добавляется второй TerrainLayer (тёмный влажный грунт, текстура создаётся в коде),
+// его вес в альфамапе растёт с глубиной ямы; свежая куча подкрашивается слабее. Альфамап обновляется
+// только в изменённом окне и только вместе с SyncHeightmap.
 [RequireComponent(typeof(Terrain))]
 public class DeformableTerrain : MonoBehaviour
 {
@@ -22,6 +25,14 @@ public class DeformableTerrain : MonoBehaviour
 
     [Header("Синхронизация с TerrainData")]
     [SerializeField] private int syncEveryFrames = 4;        // SyncHeightmap не чаще, чем раз в столько кадров
+
+    [Header("Окраска по глубине (второй слой)")]
+    [SerializeField] private bool paintByDepth = true;
+    [SerializeField] private int alphamapResolution = 128;   // 60 м / 128 ≈ 0.47 м на тексель
+    [SerializeField] private float wetFullDepth = 0.6f;      // на этой глубине ниже нулевого уровня — полностью тёмный грунт
+    [SerializeField] private float pileTint = 0.45f;         // доля тёмного слоя на свежей куче
+    [SerializeField] private float pileTintHeight = 0.4f;    // высота кучи, на которой подкраска максимальна
+    [SerializeField] private Color wetSoilColor = new Color(0.33f, 0.24f, 0.17f);
 
     private Terrain terrain;
     private TerrainCollider terrainCollider;
@@ -45,6 +56,12 @@ public class DeformableTerrain : MonoBehaviour
     private bool needsSync;
     private int framesSinceSync;
     private int syncCount;
+
+    private TerrainLayer wetLayer;
+    private Texture2D wetTexture;
+    private int alphaRes;
+    private bool alphaDirty;
+    private int alphaMinX, alphaMinZ, alphaMaxX, alphaMaxZ;   // окно в отсчётах карты высот
 
     public TerrainData OriginalData { get { return originalData; } }
     public TerrainData WorkData { get { return workData; } }
@@ -85,6 +102,50 @@ public class DeformableTerrain : MonoBehaviour
         minNorm = Mathf.Clamp01((zeroLevel - maxDigDepth - origin.y) / size.y);
         maxNorm = Mathf.Clamp01((zeroLevel + maxFillHeight - origin.y) / size.y);
         maxStepNorm = Mathf.Tan(maxSlopeDegrees * Mathf.Deg2Rad) * Mathf.Min(cellX, cellZ) / size.y;
+
+        SetupWetLayer();
+    }
+
+    // Второй слой «влажный грунт» — только в рабочей копии, на диск ничего не пишется.
+    private void SetupWetLayer()
+    {
+        TerrainLayer[] layers = workData.terrainLayers;
+        if (!paintByDepth || layers == null || layers.Length == 0 || layers[0] == null) return;
+
+        const int n = 64;
+        wetTexture = new Texture2D(n, n, TextureFormat.RGBA32, true);
+        wetTexture.name = "WetSoil (runtime)";
+        Color[] pixels = new Color[n * n];
+        System.Random random = new System.Random(5);
+        for (int y = 0; y < n; y++)
+        {
+            for (int x = 0; x < n; x++)
+            {
+                float u = x / (float)n * Mathf.PI * 2f, v = y / (float)n * Mathf.PI * 2f;
+                float noise = 0.5f * Mathf.Sin(u * 4f + Mathf.Cos(v * 3f)) * Mathf.Cos(v * 2f)
+                            + 0.5f * ((float)random.NextDouble() - 0.5f) * 2f;
+                Color c = wetSoilColor * (0.85f + 0.15f * noise);
+                c.a = 1f;
+                pixels[y * n + x] = c;
+            }
+        }
+        wetTexture.SetPixels(pixels);
+        wetTexture.wrapMode = TextureWrapMode.Repeat;
+        wetTexture.Apply(true);
+
+        wetLayer = new TerrainLayer();
+        wetLayer.name = "WetSoil (runtime)";
+        wetLayer.diffuseTexture = wetTexture;
+        wetLayer.tileSize = layers[0].tileSize;
+        wetLayer.smoothness = 0.35f;   // влажный грунт слегка блестит
+
+        workData.terrainLayers = new TerrainLayer[] { layers[0], wetLayer };
+        workData.alphamapResolution = Mathf.Clamp(alphamapResolution, 16, 512);
+        alphaRes = workData.alphamapResolution;
+        float[,,] alphas = new float[alphaRes, alphaRes, 2];
+        for (int z = 0; z < alphaRes; z++)
+            for (int x = 0; x < alphaRes; x++) alphas[z, x, 0] = 1f;
+        workData.SetAlphamaps(0, 0, alphas);
     }
 
     private void OnDestroy()
@@ -94,6 +155,8 @@ public class DeformableTerrain : MonoBehaviour
         if (terrain != null && originalData != null) terrain.terrainData = originalData;
         if (terrainCollider != null && originalData != null) terrainCollider.terrainData = originalData;
         if (workData != null) Destroy(workData);
+        if (wetLayer != null) Destroy(wetLayer);
+        if (wetTexture != null) Destroy(wetTexture);
     }
 
     // Ближайшая высота земли: рельеф площадки, если точка над ним, иначе fallback (земля города).
@@ -134,12 +197,15 @@ public class DeformableTerrain : MonoBehaviour
 
     // ---------- Правки рельефа ----------
 
-    // Копает пятно радиуса radius: опускает грунт не больше чем на maxLower (в центре) и не ниже floorY.
+    // Копает пятно радиуса radius: опускает грунт не больше чем на maxLower (в центре).
+    // Дно — чаша: в центре floorY, к краю пятна плавно поднимается до текущей поверхности (без ступенек).
     // Возвращает вынутый объём, м³.
     public float Dig(Vector3 center, float radius, float maxLower, float floorY)
     {
         if (!CanEdit(center)) return 0f;
         float floor = Mathf.Max(minNorm, (floorY - origin.y) / size.y);
+        float surface = (GetHeight(center) - origin.y) / size.y;
+        float bowl = Mathf.Max(0f, surface - floor);   // глубина чаши в центре, нормированная
         float lower = maxLower / size.y;
         int x0, z0, x1, z1;
         Window(center, radius, out x0, out z0, out x1, out z1);
@@ -152,8 +218,9 @@ public class DeformableTerrain : MonoBehaviour
                 float w = Weight(center, x, z, radius);
                 if (w <= 0f) continue;
                 float h = heights[z, x];
-                if (h <= floor) continue;
-                float target = Mathf.Max(floor, h - lower * w);
+                float cellFloor = Mathf.Max(minNorm, floor + (1f - w) * bowl);
+                if (h <= cellFloor) continue;
+                float target = Mathf.Max(cellFloor, h - lower * w);
                 removed += h - target;
                 heights[z, x] = target;
             }
@@ -275,15 +342,15 @@ public class DeformableTerrain : MonoBehaviour
         z1 = Mathf.Clamp(Mathf.CeilToInt(fz) + rz, lo, hi);
     }
 
-    // Вес отсчёта в пятне: 1 в центре, плавно до 0 на краю.
+    // Вес отсчёта в пятне: колокол — 1 в центре, 0 на краю, производная 0 и там, и там (smoothstep по расстоянию).
     private float Weight(Vector3 center, int x, int z, float radius)
     {
         float dx = origin.x + x * cellX - center.x;
         float dz = origin.z + z * cellZ - center.z;
         float t = (dx * dx + dz * dz) / (radius * radius);
         if (t >= 1f) return 0f;
-        float k = 1f - t;
-        return k * k;
+        float d = Mathf.Sqrt(t);
+        return 1f - d * d * (3f - 2f * d);
     }
 
     private void MarkDirty(int x0, int z0, int x1, int z1)
@@ -351,6 +418,7 @@ public class DeformableTerrain : MonoBehaviour
 
             bool stillMoving = Relax(x0, z0, x1, z1);
             Upload(x0, z0, x1, z1);
+            MarkAlphaDirty(x0, z0, x1, z1);
 
             relaxFramesLeft--;
             if (!stillMoving || relaxFramesLeft <= 0) dirty = false;   // иначе — ещё кадр осыпания того же окна
@@ -360,10 +428,57 @@ public class DeformableTerrain : MonoBehaviour
         if (needsSync && framesSinceSync >= syncEveryFrames)
         {
             workData.SyncHeightmap();   // LOD и TerrainCollider по накопленным правкам
+            if (alphaDirty) PaintAlpha();
             needsSync = false;
             framesSinceSync = 0;
             syncCount++;
         }
+    }
+
+    private void MarkAlphaDirty(int x0, int z0, int x1, int z1)
+    {
+        if (wetLayer == null) return;
+        if (!alphaDirty)
+        {
+            alphaMinX = x0; alphaMinZ = z0; alphaMaxX = x1; alphaMaxZ = z1;
+            alphaDirty = true;
+            return;
+        }
+        alphaMinX = Mathf.Min(alphaMinX, x0);
+        alphaMinZ = Mathf.Min(alphaMinZ, z0);
+        alphaMaxX = Mathf.Max(alphaMaxX, x1);
+        alphaMaxZ = Mathf.Max(alphaMaxZ, z1);
+    }
+
+    // Пересчитывает вес тёмного слоя в изменённом окне: глубже нулевого уровня — темнее; куча — слабая подкраска.
+    private void PaintAlpha()
+    {
+        alphaDirty = false;
+        float toAlphaX = alphaRes / size.x;
+        float toAlphaZ = alphaRes / size.z;
+        int ax0 = Mathf.Clamp(Mathf.FloorToInt(alphaMinX * cellX * toAlphaX) - 1, 0, alphaRes - 1);
+        int az0 = Mathf.Clamp(Mathf.FloorToInt(alphaMinZ * cellZ * toAlphaZ) - 1, 0, alphaRes - 1);
+        int ax1 = Mathf.Clamp(Mathf.CeilToInt(alphaMaxX * cellX * toAlphaX) + 1, 0, alphaRes - 1);
+        int az1 = Mathf.Clamp(Mathf.CeilToInt(alphaMaxZ * cellZ * toAlphaZ) + 1, 0, alphaRes - 1);
+        int w = ax1 - ax0 + 1;
+        int d = az1 - az0 + 1;
+        if (w <= 0 || d <= 0) return;
+
+        float[,,] block = new float[d, w, 2];
+        for (int z = 0; z < d; z++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                Vector3 p = new Vector3(origin.x + (ax0 + x + 0.5f) / toAlphaX, 0f, origin.z + (az0 + z + 0.5f) / toAlphaZ);
+                float dh = GetHeight(p) - zeroLevel;
+                float wet = dh < 0f
+                    ? Mathf.SmoothStep(0f, 1f, -dh / wetFullDepth)
+                    : pileTint * Mathf.SmoothStep(0f, 1f, dh / pileTintHeight);
+                block[z, x, 0] = 1f - wet;
+                block[z, x, 1] = wet;
+            }
+        }
+        workData.SetAlphamaps(ax0, az0, block);
     }
 
     // Отдаёт в TerrainData только изменённое окно.

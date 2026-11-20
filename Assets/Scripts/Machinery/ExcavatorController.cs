@@ -5,6 +5,8 @@ using UnityEngine;
 // Ход: W/S/A/D. Башня: Z/X (E занята: вход/выход из машины). Стрела: R/F. Рукоять: T/G. Ковш: Y/H.
 // Когда ковш повёрнут отверстием вверх, гранулы внутри него «фиксируются» (CargoHolder),
 // когда отверстие смотрит вниз — высыпаются. Это надёжнее честной физики сыпучего груза.
+// Копание Terrain (доп. задание): скорость растёт с погружением кромки, вынутый грунт виден в ковше
+// (купол растёт с soilVolume), при копании и высыпании летят пыль и комья (ParticleSystem создаются в коде).
 public class ExcavatorController : TrackedMachine
 {
     [Header("Шарниры")]
@@ -41,18 +43,41 @@ public class ExcavatorController : TrackedMachine
 
     [Header("Копание рельефа (доп. задание, Terrain)")]
     [SerializeField] private Vector3 toothLocal = new Vector3(0f, -0.85f, 0.9f); // кромка ковша в координатах ковша
-    [SerializeField] private float digRadius = 0.7f;        // радиус пятна копания, м
+    [SerializeField] private float digRadius = 1.3f;        // радиус пятна копания, м (колоколообразный спад к краю)
     [SerializeField] private float digMaxDepth = 3f;        // глубже нулевого уровня не копаем, м
-    [SerializeField] private float digSpeed = 0.9f;         // скорость копания: понижение в центре пятна, м/с
+    [SerializeField] private float digSpeed = 1.6f;         // понижение в центре пятна при полном погружении, м/с
+    [SerializeField] private float digFullImmersion = 0.45f; // погружение кромки, при котором скорость полная, м
+    [SerializeField] private float digMinFactor = 0.15f;    // доля скорости при едва касающейся кромке
     [SerializeField] private float extractFactor = 1f;      // коэффициент вынимаемого объёма (разрыхление)
-    [SerializeField] private float bucketVolume = 0.8f;     // вместимость ковша, м³
+    [SerializeField] private float bucketVolume = 1.0f;     // вместимость ковша, м³
     [SerializeField] private float volumePerUnit = 0.02f;   // м³ на единицу груза в счётчике
-    [SerializeField] private float dumpRadius = 0.9f;       // пятно подсыпки при высыпании на землю
+    [SerializeField] private float dumpRadius = 1.5f;       // пятно подсыпки при высыпании на землю
+    [SerializeField] private float dumpRate = 1.5f;         // скорость высыпания, м³/с (куча растёт постепенно)
+    [SerializeField] private float dumpSmoothing = 0.25f;   // сглаживание кучи за шаг высыпания (0..1)
+
+    [Header("Отдача: частицы и грунт в ковше")]
+    [SerializeField] private Color soilColor = new Color(0.36f, 0.26f, 0.18f);
+    [SerializeField] private Color dustColor = new Color(0.62f, 0.52f, 0.40f, 0.55f);
+    [SerializeField] private float dustPerCubicMeter = 220f;   // частиц пыли на м³ вынутого/высыпанного грунта
+    [SerializeField] private float clumpsPerCubicMeter = 90f;  // комьев на м³
+    [SerializeField] private int maxParticlesPerStep = 6;      // не больше столько частиц каждого вида за шаг физики
+    [SerializeField] private Vector3 soilMoundSize = new Vector3(1.0f, 0.75f, 0.85f); // купол грунта при полном ковше
 
     private float captureTimer;
     private float soilVolume;      // грунт в ковше, м³
     private bool bucketInGround;
     private bool digging;
+    private float dustDebt;        // дробные «долги» частиц между шагами
+    private float clumpDebt;
+    private float shownFill;       // плавно догоняет soilVolume / bucketVolume
+
+    private ParticleSystem dust;
+    private ParticleSystem clumps;
+    private Transform soilMound;
+    private Renderer soilMoundRenderer;
+    private Material dustMaterial;
+    private Material soilMaterial;
+    private Texture2D dustTexture;
 
     public float SoilVolume { get { return soilVolume; } }
     public bool IsBucketInGround { get { return bucketInGround; } }
@@ -90,6 +115,29 @@ public class ExcavatorController : TrackedMachine
     {
         base.Awake();
         ApplyPose();
+        CreateFeedback();
+    }
+
+    private void OnDestroy()
+    {
+        if (dustMaterial != null) Destroy(dustMaterial);
+        if (soilMaterial != null) Destroy(soilMaterial);
+        if (dustTexture != null) Destroy(dustTexture);
+    }
+
+    private void Update()
+    {
+        // Купол грунта в ковше: размер плавно следует за заполнением; пустой ковш — купол скрыт.
+        if (soilMound == null) return;
+        float fill = bucketVolume > 0f ? Mathf.Clamp01(soilVolume / bucketVolume) : 0f;
+        shownFill = Mathf.MoveTowards(shownFill, fill, Time.deltaTime * 2.5f);
+        bool visible = shownFill > 0.01f;
+        if (soilMoundRenderer.enabled != visible) soilMoundRenderer.enabled = visible;
+        if (!visible) return;
+        float spread = Mathf.Lerp(0.55f, 1f, Mathf.Sqrt(shownFill));
+        float height = soilMoundSize.y * shownFill;
+        soilMound.localScale = new Vector3(soilMoundSize.x * spread, height, soilMoundSize.z * spread);
+        soilMound.localPosition = new Vector3(0f, -0.03f - height * 0.5f, 0.45f);   // купол лежит на дне ковша (локальная -Y — внутрь), полный — чуть выше кромки
     }
 
     private void FixedUpdate()
@@ -128,25 +176,184 @@ public class ExcavatorController : TrackedMachine
 
         Vector3 tip = ToothPosition;
         if (!terrain.Contains(tip, 0f)) return;
-        bucketInGround = tip.y < terrain.GetHeight(tip) - 0.05f;
+        float immersion = terrain.GetHeight(tip) - tip.y;
+        bucketInGround = immersion > 0.05f;
         bool scooping = bucketInput > 0f || stickInput > 0f;
         float free = bucketVolume - soilVolume;
         if (!bucketInGround || !scooping || free <= 0.001f) return;
 
+        // Чем глубже кромка, тем быстрее идёт грунт: едва касаясь — digMinFactor, при digFullImmersion — полная скорость.
+        float factor = Mathf.Lerp(digMinFactor, 1f, Mathf.Clamp01(immersion / digFullImmersion));
         float floor = Mathf.Max(tip.y, terrain.ZeroLevel - digMaxDepth);
-        float removed = terrain.Dig(tip, digRadius, digSpeed * dt, floor);
-        soilVolume += Mathf.Min(removed * extractFactor, free);
+        float removed = terrain.Dig(tip, digRadius, digSpeed * factor * dt, floor);
+        float taken = Mathf.Min(removed * extractFactor, free);
+        soilVolume += taken;
         digging = removed > 0f;
+        if (digging)
+        {
+            Vector3 surfacePoint = new Vector3(tip.x, terrain.GetHeight(tip) + 0.1f, tip.z);
+            Vector3 throwDir = (Vector3.up * 1.5f - turret.forward * 0.6f).normalized;
+            EmitSoil(surfacePoint, throwDir, taken, 0.6f);
+        }
     }
 
-    // Ковш перевёрнут над землёй — грунт высыпается и подсыпает рельеф под ковшом.
-    private void DumpSoil()
+    // Ковш перевёрнут над землёй — грунт постепенно (dumpRate) высыпается и насыпает плавную кучу под ковшом.
+    private void DumpSoil(float dt)
     {
         DeformableTerrain terrain = DeformableTerrain.Instance;
         if (terrain == null || soilVolume <= 0f) return;
         Vector3 point = bucket.TransformPoint(bucketCargo != null ? bucketCargo.zoneCenter : Vector3.zero);
-        soilVolume -= terrain.Deposit(point, dumpRadius, soilVolume);
+        float portion = Mathf.Min(soilVolume, dumpRate * dt);
+        float laid = terrain.Deposit(point, dumpRadius, portion);
+        if (laid > 0f)
+        {
+            terrain.Smooth(point, dumpRadius * 1.3f, dumpSmoothing);
+            soilVolume -= laid;
+            Vector3 mouth = bucket.TransformPoint(new Vector3(0f, -0.76f, 0.45f));
+            EmitSoil(mouth, Vector3.down, laid, 0.35f);
+        }
         if (soilVolume < 0.001f) soilVolume = 0f;
+    }
+
+    // ---------- Частицы ----------
+
+    private void CreateFeedback()
+    {
+        // Мягкое круглое пятно для пыли — текстура создаётся в коде.
+        const int n = 32;
+        dustTexture = new Texture2D(n, n, TextureFormat.RGBA32, false);
+        dustTexture.wrapMode = TextureWrapMode.Clamp;
+        for (int y = 0; y < n; y++)
+        {
+            for (int x = 0; x < n; x++)
+            {
+                float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+                float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                dustTexture.SetPixel(x, y, new Color(1f, 1f, 1f, a * a));
+            }
+        }
+        dustTexture.Apply();
+
+        Shader spriteShader = Shader.Find("Sprites/Default");   // всегда в сборке, альфа-смешивание и цвет вершин
+        Shader litShader = Shader.Find("Standard");
+        if (spriteShader != null)
+        {
+            dustMaterial = new Material(spriteShader);
+            dustMaterial.mainTexture = dustTexture;
+        }
+        if (litShader != null)
+        {
+            soilMaterial = new Material(litShader);
+            soilMaterial.color = soilColor;
+            soilMaterial.SetFloat("_Glossiness", 0.15f);
+        }
+
+        dust = CreateParticles("SoilDust", dustMaterial, null, 200);
+        if (dust != null)
+        {
+            ParticleSystem.MainModule main = dust.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.6f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.4f, 0.9f);
+            main.startColor = dustColor;
+            main.gravityModifier = -0.02f;   // пыль слегка всплывает
+            ParticleSystem.SizeOverLifetimeModule sizeOverLife = dust.sizeOverLifetime;
+            sizeOverLife.enabled = true;
+            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.8f));
+            ParticleSystem.ColorOverLifetimeModule colorOverLife = dust.colorOverLifetime;
+            colorOverLife.enabled = true;
+            Gradient fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                         new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0f, 1f) });
+            colorOverLife.color = fade;
+            ParticleSystem.LimitVelocityOverLifetimeModule drag = dust.limitVelocityOverLifetime;
+            drag.enabled = true;
+            drag.drag = 2f;
+        }
+
+        Mesh cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+        clumps = CreateParticles("SoilClumps", soilMaterial, cube, 120);
+        if (clumps != null)
+        {
+            ParticleSystem.MainModule main = clumps.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.4f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.07f, 0.18f);
+            main.startRotation3D = true;
+            main.startRotationX = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startRotationY = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startRotationZ = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.gravityModifier = 1f;
+            ParticleSystem.CollisionModule collision = clumps.collision;   // комья падают на землю, а не сквозь неё
+            collision.enabled = true;
+            collision.type = ParticleSystemCollisionType.World;
+            collision.quality = ParticleSystemCollisionQuality.Low;
+            collision.bounce = 0.15f;
+            collision.dampen = 0.6f;
+            collision.lifetimeLoss = 0.2f;
+        }
+
+        // Грунт в ковше: сплюснутая сфера без коллайдера (не мешает CargoHolder и физике ковша).
+        if (bucket != null)
+        {
+            GameObject mound = new GameObject("SoilInBucket");
+            mound.transform.SetParent(bucket, false);
+            mound.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+            MeshRenderer meshRenderer = mound.AddComponent<MeshRenderer>();
+            meshRenderer.sharedMaterial = soilMaterial;
+            meshRenderer.enabled = false;
+            soilMound = mound.transform;
+            soilMoundRenderer = meshRenderer;
+        }
+    }
+
+    private ParticleSystem CreateParticles(string name, Material material, Mesh mesh, int maxParticles)
+    {
+        if (material == null) return null;
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(transform, false);
+        ParticleSystem ps = go.AddComponent<ParticleSystem>();
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        ParticleSystem.MainModule main = ps.main;
+        main.playOnAwake = false;
+        main.loop = true;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;   // частицы не едут вместе с машиной
+        main.maxParticles = maxParticles;
+        ParticleSystem.EmissionModule emission = ps.emission;
+        emission.enabled = false;                                     // испускаем вручную через Emit
+        ParticleSystem.ShapeModule shape = ps.shape;
+        shape.enabled = false;
+        ParticleSystemRenderer psRenderer = go.GetComponent<ParticleSystemRenderer>();
+        psRenderer.sharedMaterial = material;
+        if (mesh != null)
+        {
+            psRenderer.renderMode = ParticleSystemRenderMode.Mesh;
+            psRenderer.mesh = mesh;
+        }
+        ps.Play();
+        return ps;
+    }
+
+    // Испускает пыль и комья пропорционально объёму грунта; spread — разброс скорости, м/с на единицу.
+    private void EmitSoil(Vector3 position, Vector3 direction, float volume, float spread)
+    {
+        dustDebt = Mathf.Min(dustDebt + volume * dustPerCubicMeter, maxParticlesPerStep);
+        clumpDebt = Mathf.Min(clumpDebt + volume * clumpsPerCubicMeter, maxParticlesPerStep);
+        Emit(dust, ref dustDebt, position, direction * 0.8f, spread * 1.5f, 0.35f);
+        Emit(clumps, ref clumpDebt, position, direction * 2.2f, spread * 2f, 0.25f);
+    }
+
+    private static void Emit(ParticleSystem ps, ref float debt, Vector3 position, Vector3 velocity, float spread, float jitter)
+    {
+        if (ps == null) { debt = 0f; return; }
+        int count = Mathf.FloorToInt(debt);
+        if (count <= 0) return;
+        debt -= count;
+        ParticleSystem.EmitParams p = new ParticleSystem.EmitParams();
+        for (int i = 0; i < count; i++)
+        {
+            p.position = position + Random.insideUnitSphere * jitter;
+            p.velocity = velocity + Random.insideUnitSphere * spread;
+            ps.Emit(p, 1);
+        }
     }
 
     private void ApplyPose()
@@ -177,7 +384,7 @@ public class ExcavatorController : TrackedMachine
         else if (upness < releaseUpness && !bucketInGround)
         {
             if (bucketCargo.HeldCount > 0) bucketCargo.ReleaseAll(Vector3.zero);
-            DumpSoil();
+            DumpSoil(dt);
         }
     }
 }

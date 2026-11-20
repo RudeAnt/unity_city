@@ -78019,13 +78019,13 @@ MonoBehaviour:
   releaseUpness: 0.1
   captureInterval: 0.15
   toothLocal: {x: 0, y: -0.85, z: 0.9}
-  digRadius: 0.7
+  digRadius: 1.3
   digMaxDepth: 3
-  digSpeed: 0.9
+  digSpeed: 1.6
   extractFactor: 1
-  bucketVolume: 0.8
+  bucketVolume: 1
   volumePerUnit: 0.02
-  dumpRadius: 0.9
+  dumpRadius: 1.5
 --- !u!114 &2038255993
 MonoBehaviour:
   m_ObjectHideFlags: 0
