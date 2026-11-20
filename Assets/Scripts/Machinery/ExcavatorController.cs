@@ -61,7 +61,9 @@ public class ExcavatorController : TrackedMachine
     [SerializeField] private float dustPerCubicMeter = 220f;   // частиц пыли на м³ вынутого/высыпанного грунта
     [SerializeField] private float clumpsPerCubicMeter = 90f;  // комьев на м³
     [SerializeField] private int maxParticlesPerStep = 6;      // не больше столько частиц каждого вида за шаг физики
-    [SerializeField] private Vector3 soilMoundSize = new Vector3(1.0f, 0.75f, 0.85f); // купол грунта при полном ковше
+    [SerializeField] private Vector2 soilFootprint = new Vector2(0.98f, 0.84f); // основание грунта = внутренние габариты ковша X × Z, м
+    [SerializeField] private float soilMaxHeight = 0.8f;      // высота горки при полном ковше: кромка 0.7 м + 0.1 м
+    [SerializeField] private float soilMinHeight = 0.06f;     // тонкий слой при почти пустом ковше
 
     private float captureTimer;
     private float soilVolume;      // грунт в ковше, м³
@@ -78,6 +80,7 @@ public class ExcavatorController : TrackedMachine
     private Material dustMaterial;
     private Material soilMaterial;
     private Texture2D dustTexture;
+    private Mesh soilMesh;
 
     public float SoilVolume { get { return soilVolume; } }
     public bool IsBucketInGround { get { return bucketInGround; } }
@@ -123,21 +126,20 @@ public class ExcavatorController : TrackedMachine
         if (dustMaterial != null) Destroy(dustMaterial);
         if (soilMaterial != null) Destroy(soilMaterial);
         if (dustTexture != null) Destroy(dustTexture);
+        if (soilMesh != null) Destroy(soilMesh);
     }
 
     private void Update()
     {
-        // Купол грунта в ковше: размер плавно следует за заполнением; пустой ковш — купол скрыт.
+        // Грунт в ковше: основание всегда во всё дно, высота горки плавно следует за заполнением; пустой ковш — скрыт.
         if (soilMound == null) return;
         float fill = bucketVolume > 0f ? Mathf.Clamp01(soilVolume / bucketVolume) : 0f;
         shownFill = Mathf.MoveTowards(shownFill, fill, Time.deltaTime * 2.5f);
         bool visible = shownFill > 0.01f;
         if (soilMoundRenderer.enabled != visible) soilMoundRenderer.enabled = visible;
         if (!visible) return;
-        float spread = Mathf.Lerp(0.55f, 1f, Mathf.Sqrt(shownFill));
-        float height = soilMoundSize.y * shownFill;
-        soilMound.localScale = new Vector3(soilMoundSize.x * spread, height, soilMoundSize.z * spread);
-        soilMound.localPosition = new Vector3(0f, -0.03f - height * 0.5f, 0.45f);   // купол лежит на дне ковша (локальная -Y — внутрь), полный — чуть выше кромки
+        float height = Mathf.Lerp(soilMinHeight, soilMaxHeight, shownFill);
+        soilMound.localScale = new Vector3(soilFootprint.x, height, soilFootprint.y);
     }
 
     private void FixedUpdate()
@@ -296,13 +298,81 @@ public class ExcavatorController : TrackedMachine
         {
             GameObject mound = new GameObject("SoilInBucket");
             mound.transform.SetParent(bucket, false);
-            mound.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+            // Основание — на внутренней поверхности BucketBack (y = −0.03), центр дна по Z = 0.45.
+            // Поворот 180° вокруг X: «верх» меша (+Y) смотрит в открытую сторону ковша (локальная −Y);
+            // по Z меш симметричен, поэтому разворот по Z не важен.
+            mound.transform.localPosition = new Vector3(0f, -0.03f, 0.45f);
+            mound.transform.localRotation = Quaternion.Euler(180f, 0f, 0f);
+            soilMesh = BuildSoilMesh();
+            mound.AddComponent<MeshFilter>().sharedMesh = soilMesh;
             MeshRenderer meshRenderer = mound.AddComponent<MeshRenderer>();
             meshRenderer.sharedMaterial = soilMaterial;
             meshRenderer.enabled = false;
             soilMound = mound.transform;
             soilMoundRenderer = meshRenderer;
         }
+    }
+
+    // Низкополигональная горка грунта: основание 1×1 в плоскости y = 0 (x, z от −0.5 до 0.5), высота ≤ 1.
+    // Верх — сетка с куполом и детерминированным шумом, по периметру — бортики до основания, снизу — плоское дно.
+    // Плоское затенение: у каждого треугольника свои вершины.
+    private static Mesh BuildSoilMesh()
+    {
+        const int n = 7;   // клеток по стороне
+        float[,] h = new float[n + 1, n + 1];
+        System.Random random = new System.Random(17);
+        for (int z = 0; z <= n; z++)
+        {
+            for (int x = 0; x <= n; x++)
+            {
+                float u = x / (float)n * 2f - 1f, v = z / (float)n * 2f - 1f;
+                float dome = (1f - u * u) * (1f - v * v);
+                float noise = ((float)random.NextDouble() - 0.5f) * 2f;
+                h[z, x] = Mathf.Clamp(0.3f + 0.6f * dome + 0.1f * noise, 0.05f, 1f);   // у стенок грунт тоже лежит
+            }
+        }
+
+        System.Collections.Generic.List<Vector3> verts = new System.Collections.Generic.List<Vector3>();
+        System.Collections.Generic.List<int> tris = new System.Collections.Generic.List<int>();
+        System.Func<int, int, Vector3> top = (x, z) => new Vector3(x / (float)n - 0.5f, h[z, x], z / (float)n - 0.5f);
+        System.Action<Vector3, Vector3, Vector3> tri = (a, b, c) =>
+        {
+            int i = verts.Count;
+            verts.Add(a); verts.Add(b); verts.Add(c);
+            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+        };
+        System.Action<Vector3, Vector3, Vector3, Vector3> quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };   // обход по часовой, если смотреть снаружи
+
+        for (int z = 0; z < n; z++)
+        {
+            for (int x = 0; x < n; x++)
+            {
+                Vector3 a = top(x, z), b = top(x, z + 1), c = top(x + 1, z + 1), d = top(x + 1, z);
+                if (((x + z) & 1) == 0) quad(a, b, c, d);
+                else { tri(a, b, d); tri(b, c, d); }   // чередуем диагонали — неровнее на вид
+            }
+        }
+        for (int i = 0; i < n; i++)
+        {
+            Vector3 a, b;
+            a = top(i, 0); b = top(i + 1, 0);           // бортик z = −0.5
+            quad(new Vector3(a.x, 0f, a.z), a, b, new Vector3(b.x, 0f, b.z));
+            a = top(i + 1, n); b = top(i, n);           // бортик z = +0.5
+            quad(new Vector3(a.x, 0f, a.z), a, b, new Vector3(b.x, 0f, b.z));
+            a = top(0, i + 1); b = top(0, i);           // бортик x = −0.5
+            quad(new Vector3(a.x, 0f, a.z), a, b, new Vector3(b.x, 0f, b.z));
+            a = top(n, i); b = top(n, i + 1);           // бортик x = +0.5
+            quad(new Vector3(a.x, 0f, a.z), a, b, new Vector3(b.x, 0f, b.z));
+        }
+        quad(new Vector3(-0.5f, 0f, -0.5f), new Vector3(0.5f, 0f, -0.5f), new Vector3(0.5f, 0f, 0.5f), new Vector3(-0.5f, 0f, 0.5f));   // дно
+
+        Mesh mesh = new Mesh();
+        mesh.name = "SoilInBucket (runtime)";
+        mesh.SetVertices(verts);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     private ParticleSystem CreateParticles(string name, Material material, Mesh mesh, int maxParticles)
