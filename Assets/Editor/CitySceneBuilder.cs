@@ -840,7 +840,7 @@ public static class CitySceneBuilder
 
         StationPassengers passengers = train.gameObject.AddComponent<StationPassengers>();
         passengers.Configure(train, train.GetComponent<TrainDoors>(), stationPool, stationWalk, TrainBuilder.PassengerSpots,
-            ramp, join, top, RailwayBuilder.PlatformEdgeZ, 36f, TrainBuilder.HeadAhead);
+            ramp, join, top, RailwayBuilder.PlatformEdgeZ, 36f, TrainBuilder.HeadAhead, TrainBuilder.FloorHeight);
         train.SetPassengers(passengers);
     }
 

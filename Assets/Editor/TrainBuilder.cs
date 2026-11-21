@@ -37,6 +37,7 @@ public static class TrainBuilder
     private static readonly List<Transform> spots = new List<Transform>();
 
     public static Transform[] PassengerSpots { get { return spots.ToArray(); } }
+    public static float FloorHeight { get { return FloorY; } }   // пол вагона над головкой рельса, м (прыжок через порог)
     public static float HeadAhead { get { return Wagons * 0.5f * CarSpacing + CarLength * 0.5f; } }   // голова состава от его центра, м
 
     public static TrainController Build(Transform parent, WaypointPath track, Vector3 stopPosition)

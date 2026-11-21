@@ -8,9 +8,13 @@ using UnityEngine;
 // 2) За queueLead секунд до прибытия часть групп идёт к линиям ожидания напротив будущих дверей (DoorQueue).
 // 3) Когда голова подъезжающего поезда в activateDistance метрах от платформы, в каждом вагоне появляются
 //    4–8 пассажиров на маркерах у дверей и в проходе (видны через окна). После открытия дверей они по одному,
-//    с задержкой 0.3–1.5 с, выходят через проём и идут к выходу, киоску, табло или скамейке.
-// 4) Затем очередь заходит в двери, проходит 1.5–2 м внутрь и едет с вагоном; в пул люди возвращаются, когда
-//    поезд отъехал на releaseDistance. Не успевшие до закрытия дверей возвращаются к точкам интереса.
+//    с задержкой 0.3–1.5 с, идут по полу вагона к порогу, прыгают по дуге вниз на платформу (PedestrianAI.SetJump)
+//    и идут к выходу, киоску, табло или скамейке.
+// 4) Затем очередь подходит к краю, прыгает вверх на пол вагона, проходит 1.5–2 м внутрь и едет с вагоном;
+//    в пул люди возвращаются, когда поезд отъехал на releaseDistance. Не успевшие до закрытия дверей
+//    возвращаются к точкам интереса. В двери — по одному: следующий ждёт позади того, кто проходит (Yield).
+// Перепад высот прыжка — по реальным высотам: пол вагона (TrainBuilder) и верх платформы (RailwayBuilder).
+// Все люди вокзала держат избегание соседей включённым (PedestrianAI.SetStationZone).
 // Пока выходят, заходят или стоят в очереди к свободному вагону — Busy (TrainController не закрывает двери),
 // а люди в проёме держат проверку Physics.CheckBox у TrainDoors. Лимиты: людей в вагоне и всего в зоне вокзала.
 public class StationPassengers : MonoBehaviour
@@ -29,8 +33,15 @@ public class StationPassengers : MonoBehaviour
     [SerializeField] private float laneEastZ = -120.4f;     // проход вдоль платформы (перед скамьями и киоском)
     [SerializeField] private float laneWestZ = -121.95f;    // узкий проход перед зданием вокзала
     [SerializeField] private float westBoundaryX = -13.4f;  // западнее — здание, идём по laneWestZ
-    [SerializeField] private float doorwayHeight = 0.95f;   // центр зоны проверки проёма над полом вагона
+    [SerializeField] private float carFloor = 1.15f;        // пол вагона в осях вагона (начало — головка рельса), м
     [SerializeField] private float pathCorner = 0.35f;
+    [SerializeField] private float doorPathCorner = 0.05f;  // скругление путей через дверь (дуга прыжка — по точным точкам)
+
+    [Header("Порог и прыжок")]
+    [SerializeField] private float sillX = -1.35f;          // точка порога поперёк вагона (стенка — у -1.45), м
+    [SerializeField] private float landingInset = 0.4f;     // приземление на платформу — от края, м
+    [SerializeField] private float takeoffInset = 0.3f;     // отталкивание с платформы — от края, м
+    [SerializeField] private float clearDistance = 0.6f;    // приземлившийся отошёл на столько — дверь свободна, м
 
     [Header("Люди")]
     [SerializeField] private int crowdCount = 20;           // на платформе в начале
@@ -72,6 +83,7 @@ public class StationPassengers : MonoBehaviour
     private PlatformPoint[] interests;
     private PlatformPoint[] queues;
     private StationGroup[] lastAlightGroup;
+    private StationPerson[] doorLeader;                     // последний, кто пошёл через эту дверь
     private float[] nextBoard;
     private System.Random random;
     private float joinDistance;
@@ -111,8 +123,9 @@ public class StationPassengers : MonoBehaviour
     // Вызывается сборщиком сцены (CitySceneBuilder).
     public void Configure(TrainController newTrain, TrainDoors newDoors, ObjectPool newPool, WaypointPath newWalk,
         Transform[] newSpots, Vector3[] newRampRoute, Vector3 newJoinPoint, float newPlatformY, float newEdgeZ,
-        float newPlatformHalf, float newHeadAhead)
+        float newPlatformHalf, float newHeadAhead, float newCarFloor)
     {
+        carFloor = newCarFloor;
         train = newTrain;
         doors = newDoors;
         pool = newPool;
@@ -195,6 +208,7 @@ public class StationPassengers : MonoBehaviour
         queues = door.ToArray();
         int doorCount = doors.Doorways != null ? doors.Doorways.Length : 0;
         lastAlightGroup = new StationGroup[doorCount];
+        doorLeader = new StationPerson[doorCount];
         nextBoard = new float[doorCount];
 
         joinDistance = NearestDistance(walk, joinPoint);
@@ -270,6 +284,8 @@ public class StationPassengers : MonoBehaviour
             p.state = StationPersonState.Walking;
             p.started = false;
             p.sillDistance = -1000f;
+            p.landDistance = -1f;
+            p.leader = null;
             p.startTime = start;
             start += Range(0f, groupStagger);
         }
@@ -339,6 +355,7 @@ public class StationPassengers : MonoBehaviour
             }
             nextBoard[d] = waiting.Count > 0 ? t + boardAfterAlight : now + boardAfterAlight;
             lastAlightGroup[d] = null;
+            doorLeader[d] = null;
         }
     }
 
@@ -375,7 +392,7 @@ public class StationPassengers : MonoBehaviour
         for (int i = people.Count - 1; i >= 0; i--)
         {
             StationPerson p = people[i];
-            if (p.state != StationPersonState.Boarding || p.ai.Distance >= p.sillDistance) continue;
+            if (p.state != StationPersonState.Boarding || p.ai.IsJumping || p.ai.Distance >= p.sillDistance) continue;
             p.spot = null;
             p.car = null;
             p.door = -1;
@@ -434,7 +451,7 @@ public class StationPassengers : MonoBehaviour
         Vector3 step;
         Vector3 sill;
         buffer.Clear();
-        buffer.Add(p.spot.position);
+        buffer.Add(p.ai.transform.position);
         InsidePoints(p.car, d, p.spot.position, out sill, out step);
         taken.Remove(p.spot);
         p.spot = null;
@@ -477,8 +494,12 @@ public class StationPassengers : MonoBehaviour
             Occupy(p, point, slot);
             p.state = StationPersonState.Walking;
         }
-        GoBuffer(p);
+        GoBuffer(p, doorPathCorner);
+        // Прыжок: с порога (по полу вагона) вниз в точку приземления на платформе.
         p.sillDistance = NearestDistance(p.path, sill);
+        p.landDistance = NearestDistance(p.path, step);
+        p.ai.SetJump(Mathf.Max(0f, p.sillDistance - doorPathCorner), Mathf.Min(p.path.Length, p.landDistance + doorPathCorner));
+        TakeDoor(p, d);
         p.started = true;
     }
 
@@ -489,18 +510,18 @@ public class StationPassengers : MonoBehaviour
         Transform car = doorway.parent;
         Vector3 sill;
         Vector3 step;
-        float floor = doorway.localPosition.y - doorwayHeight;
+        float floor = carFloor;
         float z = doorway.localPosition.z;
         if (p.anchor == null) p.anchor = new GameObject("RideAnchor").transform;
         p.anchor.SetParent(car, false);
-        p.anchor.localPosition = new Vector3(-1.45f + Range(boardDepthMin, boardDepthMax), floor, z + Range(-0.45f, 0.45f));
+        p.anchor.localPosition = new Vector3(sillX + Range(boardDepthMin, boardDepthMax), floor, z + Range(-0.45f, 0.45f));
         p.anchor.localRotation = Quaternion.Euler(0f, 90f + Range(-60f, 60f), 0f);
 
         Vector3 inside = car.TransformPoint(new Vector3(-0.6f, floor, z));
-        sill = car.TransformPoint(new Vector3(-1.5f, floor, z));
-        step = new Vector3(sill.x, platformY, edgeZ + 0.15f);
+        sill = car.TransformPoint(new Vector3(sillX, floor, z));
+        step = new Vector3(sill.x, platformY, edgeZ + takeoffInset);
         buffer.Clear();
-        buffer.Add(p.ai.transform.position);   // из очереди — прямо к двери
+        buffer.Add(p.ai.transform.position);   // из очереди — прямо к краю напротив двери
         buffer.Add(step);
         buffer.Add(sill);
         buffer.Add(inside);
@@ -511,9 +532,32 @@ public class StationPassengers : MonoBehaviour
         p.car = car;
         p.door = d;
         p.state = StationPersonState.Boarding;
-        GoBuffer(p);
-        p.sillDistance = NearestDistance(p.path, sill);
+        GoBuffer(p, doorPathCorner);
+        // Прыжок: от края платформы вверх на пол вагона у порога. sillDistance — точка прыжка (дальше — успел).
+        p.sillDistance = Mathf.Max(0f, NearestDistance(p.path, step) - doorPathCorner);
+        p.landDistance = -1f;
+        p.ai.SetJump(p.sillDistance, Mathf.Min(p.path.Length, NearestDistance(p.path, sill) + doorPathCorner));
+        TakeDoor(p, d);
         p.started = true;
+    }
+
+    // Через дверь — по одному: новый проходящий уступает тому, кто пошёл перед ним и ещё не прошёл.
+    private void TakeDoor(StationPerson p, int d)
+    {
+        StationPerson leader = doorLeader[d];
+        p.leader = leader != null && leader != p && !Passed(leader) ? leader : null;
+        p.ai.Yield(p.leader != null ? p.leader.ai : null);
+        doorLeader[d] = p;
+    }
+
+    // Прошёл дверь: вошедший уже едет, вышедший приземлился и отошёл от места приземления (или ушёл с пути).
+    private bool Passed(StationPerson p)
+    {
+        if (p.ai == null || !p.ai.isActiveAndEnabled || p.ai.CurrentPath != p.path) return true;
+        if (p.state == StationPersonState.Riding) return true;
+        if (p.state == StationPersonState.Boarding || p.ai.IsJumping) return false;
+        if (p.landDistance < 0f) return true;
+        return p.ai.Distance > p.landDistance + clearDistance;
     }
 
     // ---------- Люди ----------
@@ -524,6 +568,11 @@ public class StationPassengers : MonoBehaviour
         {
             StationPerson p = people[i];
             if (p.ai == null || !p.ai.gameObject.activeInHierarchy) { Forget(p); continue; }
+            if (p.leader != null && Passed(p.leader))
+            {
+                p.leader = null;
+                p.ai.Yield(null);
+            }
             switch (p.state)
             {
                 case StationPersonState.Walking:
@@ -556,6 +605,7 @@ public class StationPassengers : MonoBehaviour
                     {
                         // Сошёл с платформы — дальше обычный пешеход маршрута walk.
                         p.ai.Redirect(walk, joinDistance);
+                        p.ai.SetStationZone(false);
                         onWalk++;
                         Forget(p);
                     }
@@ -577,6 +627,8 @@ public class StationPassengers : MonoBehaviour
         p.state = StationPersonState.Exiting;
         p.started = false;
         p.sillDistance = -1000f;
+        p.landDistance = -1f;
+        p.leader = null;
         p.startTime = now;
     }
 
@@ -684,6 +736,9 @@ public class StationPassengers : MonoBehaviour
         p.door = -1;
         p.started = false;
         p.sillDistance = -1000f;
+        p.landDistance = -1f;
+        p.leader = null;
+        ai.SetStationZone(true);
         Animator animator = ai.GetComponentInChildren<Animator>();
         if (animator != null) animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
         return p;
@@ -749,18 +804,19 @@ public class StationPassengers : MonoBehaviour
 
     // ---------- Маршруты ----------
 
-    // Внутри вагона: от места через проход к двери и порогу, шаг на платформу (точки дописываются в buffer).
+    // Внутри вагона: от места через проход к двери и порогу, оттуда — прыжок в точку приземления на платформе
+    // (точки дописываются в buffer; отрезок порог → платформа не проходится шагом, по нему — дуга прыжка).
     private void InsidePoints(Transform car, int d, Vector3 from, out Vector3 sill, out Vector3 step)
     {
         Transform doorway = doors.Doorways[d];
-        float floor = doorway.localPosition.y - doorwayHeight;
+        float floor = carFloor;
         float z = doorway.localPosition.z;
         float sign = Mathf.Sign(z);
         Vector3 local = car.InverseTransformPoint(from);
         if (Mathf.Abs(local.z) < Mathf.Abs(z) - 1.2f) buffer.Add(car.TransformPoint(new Vector3(0f, floor, z - sign * 1f)));
         buffer.Add(car.TransformPoint(new Vector3(-0.6f, floor, z)));
-        sill = car.TransformPoint(new Vector3(-1.5f, floor, z));
-        step = new Vector3(sill.x, platformY, edgeZ + 0.15f);
+        sill = car.TransformPoint(new Vector3(sillX, floor, z));
+        step = new Vector3(sill.x, platformY, edgeZ + landingInset);
         buffer.Add(sill);
         buffer.Add(step);
     }
@@ -804,14 +860,19 @@ public class StationPassengers : MonoBehaviour
     // Точки из buffer (без повторов) — в собственный путь человека; путь перестраивается и назначается заново.
     private void GoBuffer(StationPerson p)
     {
+        GoBuffer(p, pathCorner);
+    }
+
+    private void GoBuffer(StationPerson p, float corner)
+    {
         if (p.path == null)
         {
             GameObject go = new GameObject("StationPath");
             go.transform.SetParent(transform.parent, false);
             p.path = go.AddComponent<WaypointPath>();
             p.path.loop = false;
-            p.path.cornerRadius = pathCorner;
         }
+        p.path.cornerRadius = corner;
         List<Transform> points = new List<Transform>();
         Transform root = p.path.transform;
         Vector3 last = new Vector3(float.MaxValue, 0f, 0f);
@@ -841,20 +902,24 @@ public class StationPassengers : MonoBehaviour
         return min + (float)random.NextDouble() * (max - min);
     }
 
-    // Расстояние по пути до ближайшей к точке позиции (перебор с шагом 0.25 м).
+    // Расстояние по пути до ближайшей к точке позиции: перебор с шагом 0.25 м, затем уточнение с шагом 0.01 м.
     private static float NearestDistance(WaypointPath path, Vector3 point)
     {
         float best = 0f;
         float bestSqr = float.MaxValue;
-        for (float s = 0f; s <= path.Length; s += 0.25f)
-        {
-            float d = (path.GetPoint(s) - point).sqrMagnitude;
-            if (d < bestSqr)
-            {
-                bestSqr = d;
-                best = s;
-            }
-        }
+        for (float s = 0f; s <= path.Length; s += 0.25f) Closer(path, point, s, ref best, ref bestSqr);
+        float from = Mathf.Max(0f, best - 0.25f), to = Mathf.Min(path.Length, best + 0.25f);
+        for (float s = from; s <= to; s += 0.01f) Closer(path, point, s, ref best, ref bestSqr);
         return best;
+    }
+
+    private static void Closer(WaypointPath path, Vector3 point, float s, ref float best, ref float bestSqr)
+    {
+        float d = (path.GetPoint(s) - point).sqrMagnitude;
+        if (d < bestSqr)
+        {
+            bestSqr = d;
+            best = s;
+        }
     }
 }

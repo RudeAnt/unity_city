@@ -13,7 +13,9 @@ public class StationPerson
     public int door = -1;           // номер двери (TrainDoors.Doorways)
     public float startTime;         // когда начать движение (задержка выхода, разнос в группе)
     public bool started;            // путь уже назначен пешеходу
-    public float sillDistance;      // расстояние по пути посадки до порога (прошёл — значит, успел)
+    public float sillDistance;      // расстояние по пути до порога (у входящего — до прыжка: прыгнул — значит, успел)
+    public float landDistance = -1f;   // у выходящего — точка приземления на платформе по пути (-1 — не проходит дверь)
+    public StationPerson leader;    // кому уступаем проход в двери (идёт перед нами)
     public WaypointPath path;       // собственный путь (переиспользуется)
     public Transform anchor;        // собственный якорь для поездки после посадки
 }

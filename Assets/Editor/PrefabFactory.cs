@@ -132,6 +132,8 @@ public static class PrefabFactory
     {
         AnimationClip idle = LoopClip("Animations/idle.fbx", "Root|Idle");
         AnimationClip run = LoopClip("Animations/run.fbx", "Root|Run");
+        AnimationClip jump = AssetDatabase.LoadAllAssetsAtPath(PedestrianPack + "Animations/jump.fbx")
+            .OfType<AnimationClip>().FirstOrDefault(c => c.name == "Root|Jump");   // без зацикливания
         GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(PedestrianPack + "Model/characterMedium.fbx");
         if (asset == null || idle == null || run == null)
         {
@@ -166,7 +168,7 @@ public static class PrefabFactory
         skin.sharedMaterial = skins[0];
 
         Animator animator = rig.gameObject.AddComponent<Animator>();
-        animator.runtimeAnimatorController = PedestrianController(idle, run);
+        animator.runtimeAnimatorController = PedestrianController(idle, run, jump);
         animator.applyRootMotion = false;
         animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
 
@@ -178,6 +180,7 @@ public static class PrefabFactory
 
         PedestrianAI walker = root.AddComponent<PedestrianAI>();
         walker.Configure(animator, skin, skins, stride);
+        walker.ConfigureJump(jump != null, jump != null ? jump.length : 1f);
         root.AddComponent<TrafficObstacle>();
         return SavePrefab(root, "Pedestrian");
     }
@@ -232,8 +235,9 @@ public static class PrefabFactory
     }
 
     // AnimatorController: Idle ⇄ Walk по порогу Speed; скорость Walk — параметр WalkRate (задаёт PedestrianAI).
+    // Jump (если клип есть) — из любого состояния по триггеру Jump, скорость — JumpRate, по окончании — Idle.
     // Ассет переиспользуется, чтобы GUID в префабе не менялся от сборки к сборке.
-    private static AnimatorController PedestrianController(AnimationClip idle, AnimationClip walk)
+    private static AnimatorController PedestrianController(AnimationClip idle, AnimationClip walk, AnimationClip jump)
     {
         string path = PrefabsFolder + "/Pedestrian.controller";
         AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
@@ -260,6 +264,26 @@ public static class PrefabFactory
         toIdle.hasExitTime = false;
         toIdle.duration = 0.2f;
         toIdle.AddCondition(AnimatorConditionMode.Less, WalkThreshold, "Speed");
+
+        foreach (AnimatorStateTransition old in machine.anyStateTransitions) machine.RemoveAnyStateTransition(old);
+        if (jump != null)
+        {
+            controller.AddParameter("Jump", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("JumpRate", AnimatorControllerParameterType.Float);
+            AnimatorState jumpState = machine.AddState("Jump");
+            jumpState.motion = jump;
+            jumpState.speedParameter = "JumpRate";
+            jumpState.speedParameterActive = true;
+            AnimatorStateTransition toJump = machine.AddAnyStateTransition(jumpState);
+            toJump.hasExitTime = false;
+            toJump.duration = 0.05f;
+            toJump.canTransitionToSelf = false;
+            toJump.AddCondition(AnimatorConditionMode.If, 0f, "Jump");
+            AnimatorStateTransition land = jumpState.AddTransition(idleState);
+            land.hasExitTime = true;
+            land.exitTime = 0.95f;
+            land.duration = 0.1f;
+        }
         EditorUtility.SetDirty(controller);
         return controller;
     }

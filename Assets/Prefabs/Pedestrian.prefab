@@ -2026,6 +2026,33 @@ MonoBehaviour:
   strideSpeed: 1.8501347
   minWalkRate: 0.35
   maxWalkRate: 1.4
+  hasJumpClip: 1
+  jumpClipLength: 0.5
+  bodyRadius: 0.25
+  bodyHeight: 1.75
+  checkInterval: 0.12
+  neighbourRadius: 1.2
+  repelRadius: 0.7
+  repelStrength: 1.2
+  maxOffset: 0.45
+  returnSpeed: 0.3
+  blockRadius: 1
+  blockAngle: 35
+  stuckTime: 2
+  sideStep: 0.6
+  sideStepTime: 1.2
+  separationRate: 8
+  levelTolerance: 0.5
+  maxRideOffset: 0.35
+  yieldGap: 0.5
+  densityInterval: 0.5
+  densityRadius: 5
+  densityThreshold: 3
+  maxQueriesPerFrame: 24
+  jumpDuration: 0.45
+  jumpHeight: 0.25
+  landPause: 0.2
+  jumpApproachSpeed: 0.7
 --- !u!114 &2439650564834126591
 MonoBehaviour:
   m_ObjectHideFlags: 0
