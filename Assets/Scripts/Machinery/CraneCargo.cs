@@ -22,6 +22,16 @@ public class CraneCargo : MonoBehaviour
         }
     }
 
+    // Верхняя грань и центр груза (по коллайдеру).
+    public Bounds WorldBounds
+    {
+        get
+        {
+            Collider col = GetComponentInChildren<Collider>();
+            return col != null ? col.bounds : new Bounds(transform.position, Vector3.zero);
+        }
+    }
+
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
@@ -29,10 +39,17 @@ public class CraneCargo : MonoBehaviour
 
     public void AttachTo(Transform hook)
     {
+        AttachTo(hook, Vector3.zero);
+    }
+
+    // snap — сдвиг груза перед прицепкой (подтянуть верхнюю грань вплотную к крюку, чтобы не висел на расстоянии).
+    public void AttachTo(Transform hook, Vector3 snap)
+    {
         if (attached) return;
         body.velocity = Vector3.zero;
         body.angularVelocity = Vector3.zero;
         body.isKinematic = true;
+        transform.position += snap;
         transform.SetParent(hook, true);
         attached = true;
     }

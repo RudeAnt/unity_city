@@ -33,7 +33,10 @@ public class CraneController : MachineBase
     public float cableLength = 6f;
 
     [Header("Захват")]
-    public float grabRadius = 1.3f;
+    public float grabRadius = 1.3f;   // грубый поиск кандидатов вокруг крюка
+    [SerializeField] private float grabMaxHeight = 0.3f;      // низ крюка не дальше этого от верхней грани груза, м
+    [SerializeField] private float grabMaxHorizontal = 0.5f;  // крюк не дальше этого от центра груза по горизонтали, м
+    [SerializeField] private float hookHalfHeight = 0.14f;    // половина высоты HookBlock
     public float cableThickness = 0.07f;
 
     [Header("Камера (Shift — кабина / крюк)")]
@@ -151,25 +154,34 @@ public class CraneController : MachineBase
             return;
         }
 
+        // Цепляем, только если крюк почти лёг на верхнюю грань груза: по высоте ≤ grabMaxHeight,
+        // по горизонтали от центра ≤ grabMaxHorizontal. Из подходящих — ближайший по высоте.
+        Vector3 hookBottom = hook.position + Vector3.down * hookHalfHeight;
         int count = Physics.OverlapSphereNonAlloc(hook.position, grabRadius, overlapBuffer, ~0,
             QueryTriggerInteraction.Ignore);
         CraneCargo best = null;
-        float bestDistance = float.MaxValue;
+        float bestGap = float.MaxValue;
+        Vector3 bestSnap = Vector3.zero;
         for (int i = 0; i < count; i++)
         {
             CraneCargo cargo = overlapBuffer[i].GetComponentInParent<CraneCargo>();
             if (cargo == null || cargo.IsAttached) continue;
-            float distance = (overlapBuffer[i].ClosestPoint(hook.position) - hook.position).sqrMagnitude;
-            if (distance < bestDistance)
+            Bounds b = cargo.WorldBounds;
+            float gap = hookBottom.y - b.max.y;   // > 0 — крюк выше груза, < 0 — немного врезался
+            Vector2 offset = new Vector2(hookBottom.x - b.center.x, hookBottom.z - b.center.z);
+            if (gap > grabMaxHeight || gap < -grabMaxHeight || offset.magnitude > grabMaxHorizontal) continue;
+            if (Mathf.Abs(gap) < bestGap)
             {
-                bestDistance = distance;
+                bestGap = Mathf.Abs(gap);
                 best = cargo;
+                // Груз — точно под крюк, верхней гранью к крюку; вниз не двигаем (не вдавить в землю).
+                bestSnap = new Vector3(offset.x, Mathf.Max(gap, 0f), offset.y);
             }
         }
         if (best == null) return;
 
+        best.AttachTo(hook, bestSnap);
         carriedBottomOffset = hook.position.y - best.BottomY;
-        best.AttachTo(hook);
         carried = best;
     }
 }

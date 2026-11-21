@@ -182,8 +182,10 @@ public static class ConstructionSiteBuilder
         Box("GatePost_E", d, new Vector3(gateMax + 0.2f, 1.4f, HalfZ), new Vector3(0.4f, 2.8f, 0.4f), stripe);
         Box("GateSign", d, new Vector3(GateLocalX, 3.1f, HalfZ), new Vector3(GateWidth + 0.8f, 0.6f, 0.12f), stripe, false);
 
-        // Недостроенное здание: колонны и перекрытия.
-        Vector3 frameCenter = new Vector3(31f, 0f, -25f);
+        // Недостроенное здание: колонны и перекрытия. Кран в (31; −0.5), вылет тележки 1.95–9.75 м,
+        // с запасом ~18% рабочий радиус 2.3–8.0 м. Центр перекрытия — 7 м к югу от крана (внутри радиуса);
+        // ближний край здания в 3 м от мачты, до забора (x = 41, z = −31.5) далеко, рельеф (x < 21) не задет.
+        Vector3 frameCenter = new Vector3(31f, 0f, CraneBuildingZ);
         for (int floor = 0; floor < 2; floor++)
         {
             float y = floor * 3.6f;
@@ -198,8 +200,8 @@ public static class ConstructionSiteBuilder
             Box("Slab", d, frameCenter + new Vector3(0f, y + 3.5f, 0f), new Vector3(12f, 0.3f, 8f), concrete);
         }
 
-        // Площадка разгрузки для крана (просто отметка на земле).
-        Box("UnloadZone", d, new Vector3(27f, 0.015f, -13f), new Vector3(6f, 0.02f, 6f), Mat("UnloadZone", C(230, 200, 60)), false);
+        // Жёлтая площадка с грузом для крана (отметка на земле) — 7 м к северу от крана, на ней лежат блоки.
+        Box("UnloadZone", d, CraneCargoPad + new Vector3(0f, 0.015f, 0f), new Vector3(6f, 0.02f, 6f), Mat("UnloadZone", C(230, 200, 60)), false);
 
         SetLayer(decor, PhysicsLayers.Decor);
         MakeStatic(site);
@@ -448,16 +450,22 @@ public static class ConstructionSiteBuilder
         return controller;
     }
 
+    // Цели крана в локальных координатах площадки (кран — в (31; −0.5)).
+    private static readonly Vector3 CraneCargoPad = new Vector3(31f, 0f, 6.5f);   // 7.0 м от крана
+    private const float CraneBuildingZ = -7.5f;                                    // 7.0 м от крана
+
     private static void BuildCraneCargo()
     {
         Transform parent = Empty("CraneCargo", siteRoot, Vector3.zero).transform;
+        // Все блоки на жёлтой площадке (6×6 м): ряд из двух с третьим сверху и один отдельно ближе к крану.
+        // Расстояния до крана 5.3–7.2 м — внутри рабочего радиуса 2.3–8.0 м.
+        Vector3 p = CraneCargoPad;
         Vector3[] positions =
         {
-            // Кран в (31; −0.5); смещения грузов уменьшены ×0.65, чтобы остаться в досягаемости тележки (1.95–9.75 м).
-            new Vector3(32.6f, 0.45f, 6.3f),
-            new Vector3(34.8f, 0.45f, 6.3f),
-            new Vector3(33.7f, 1.3f, 6.3f),
-            new Vector3(34.25f, 0.45f, -8f)
+            p + new Vector3(-1.1f, 0.45f, 0f),
+            p + new Vector3(1.1f, 0.45f, 0f),
+            p + new Vector3(0f, 1.3f, 0f),
+            p + new Vector3(0f, 0.45f, -1.7f)
         };
         for (int i = 0; i < positions.Length; i++)
         {
