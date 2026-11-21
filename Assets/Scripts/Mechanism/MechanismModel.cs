@@ -206,6 +206,7 @@ public class MechanismModel : MonoBehaviour
     public float ValveLift { get { return valveLift; } }
     public int GearCount { get { return gearRatios.Length; } }
     public float FinalDrive { get { return finalDrive; } }
+    public float MaxRpm { get { return maxRpm; } }
     public float IntakeCenter { get { return intakeCenter; } }
     public float ExhaustCenter { get { return exhaustCenter; } }
     public float CurrentRatio { get { return RatioOf(gear); } }

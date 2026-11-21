@@ -37,8 +37,8 @@ public class MechanismController : MachineBase
     private float savedDistance;
     private float savedPitch;
     private MachineCamera machineCamera;
-    private GUIStyle bigStyle;
-    private GUIStyle smallStyle;
+    private GUIStyle gearStyle, speedStyle, smallStyle, chipStyle;
+    private Texture2D pixel;   // 1×1 белая текстура для полосок и индикаторов панели
     private string message = "";
     private float messageUntil;
 
@@ -46,45 +46,44 @@ public class MechanismController : MachineBase
 
     public override string MachineType { get { return "mechanism"; } }
     public override float ToolValue { get { return model != null ? model.rpm : 0f; } }
-    public override string ToolLabel { get { return "обороты, об/мин"; } }
+    public override string ToolLabel { get { return ""; } }   // обороты — в правой панели, в левой не дублируем
 
+    // Левая панель (ConstructionManager): только клавиши, коротко.
     public override string ControlsHelp
     {
         get
         {
-            return "W — газ (заслонка), S — тормоз (суппорты на всех колёсах)\n" +
-                   clutchKey + " — сцепление (держать), " + handbrakeKey + " — ручник вкл/выкл\n" +
-                   "A/D — руль ±" + (model != null ? model.MaxWheelTurn : 450f).ToString("0") + "° (рейка, трапеция, дифференциал)\n" +
-                   "PageUp / R — передача вверх, PageDown / F — вниз, N — нейтраль\n" +
-                   "без сцепления при разнице оборотов — «хруст» синхронизатора\n" +
-                   reverseKey + " — задний ход вкл/выкл (почти на месте)\n" +
-                   "передача на стенде — съезд с домкратов\n" +
-                   standKey + " — заехать на стенд (рядом с постаментом)\n" +
-                   diffLockKey + " — блокировка дифференциала, " + fallbackKey + " — физика / кинематика\n" +
-                   resetKey + " — поставить на колёса (1 м над землёй, курс тот же)\n" +
-                   "T — прозрачность кузова вкл/выкл\n" +
-                   "M — замедленный показ вкл/выкл";
+            return "W / S — газ / тормоз,   A / D — руль\n" +
+                   KeyName(clutchKey) + " — сцепление,   " + KeyName(handbrakeKey) + " — ручник\n" +
+                   "R / F — передача ↑ / ↓,   N — нейтраль,   " + reverseKey + " — задний\n" +
+                   diffLockKey + " — блок. дифф.,   " + KeyName(resetKey) + " — на колёса\n" +
+                   standKey + " — на стенд,   " + fallbackKey + " — физика / кинематика\n" +
+                   "T — прозрачность,   M — замедленный показ";
         }
     }
 
+    // Под клавишами — только состояние стенда и короткие сообщения («нельзя…»).
     public override string StatusText
     {
         get
         {
             if (model == null) return "";
-            return "передача: " + GearName + "   i = " + (model.gear != 0 ? model.CurrentRatio.ToString("0.00") : "—") +
-                   ", iГП = " + model.FinalDrive.ToString("0.0") + "   рычаг: " + LeverText + (model.grinding ? "   ХРУСТ" : "") + "\n" +
-                   "сцепление c = " + model.clutchEngagement.ToString("0.00") + ", M = " + model.clutchTorque.ToString("0") +
-                   " Н·м, пробуксовка " + model.clutchSlipRpm.ToString("0") + " об/мин   ручник: " + (model.handbrake ? "вкл" : "выкл") + "\n" +
-                   "руль " + model.steeringWheelAngle.ToString("+0;-0;0") + "°, рейка " + (model.rackPosition * 1000f).ToString("+0;-0;0") +
-                   " мм, колёса Л " + model.steerAngleLeft.ToString("0.0") + "° / П " + model.steerAngleRight.ToString("0.0") + "°\n" +
-                   "момент на колёсах: Л " + model.wheelTorqueLeft.ToString("0") + ", П " + model.wheelTorqueRight.ToString("0") + " Н·м\n" +
-                   "φ коленвала: " + model.crankAngle.ToString("0") + "°   поршень 1: " + (model.pistonPosition[0] * 1000f).ToString("0") + " мм\n" +
-                   "ω кардана: " + model.outputShaftOmega.ToString("0.0") + " рад/с\n" +
-                   "колесо Л: " + model.wheelOmegaLeft.ToString("0.0") + "   П: " + model.wheelOmegaRight.ToString("0.0") + " рад/с\n" +
-                   DriveText +
-                   "кузов: " + (body != null && body.IsTransparent ? "прозрачный" : "непрозрачный") +
-                   (model.useSlowMotion ? "   показ замедлен" : "");
+            string text = mount != null && mount.Current != MechanismStandMount.State.Driving
+                ? ModeName(mount.Current) + (mount.OnStand ? " — включите передачу, чтобы съехать" : "")
+                : "";
+            if (Time.time < messageUntil) text += (text.Length > 0 ? "\n" : "") + message;
+            return text;
+        }
+    }
+
+    private static string KeyName(KeyCode key)
+    {
+        switch (key)
+        {
+            case KeyCode.LeftControl: return "Ctrl";
+            case KeyCode.Space: return "Space";
+            case KeyCode.Backspace: return "Backspace";
+            default: return key.ToString();
         }
     }
 
@@ -105,42 +104,7 @@ public class MechanismController : MachineBase
         {
             if (model == null) return "";
             if (model.selectedGear == model.gear) return Name(model.gear);
-            return Name(model.gear) + " → " + Name(model.selectedGear) + " (ход рычага)";
-        }
-    }
-
-    // Строки о поездке: скорость, vЛ/vП (с масштабом оборотов k) и рыскание, режим стенда.
-    private string DriveText
-    {
-        get
-        {
-            if (drive == null) return "";
-            string mode = mount == null ? "" : ModeName(mount.Current);
-            string text = "режим: " + ModeText + "   дифференциал: " + (model.diffLocked ? "заблокирован" : "открытый") + "\n" +
-                          SlipText +
-                          "v = " + (drive.Speed * 3.6f).ToString("0") + " км/ч   vЛ = " + drive.LeftSpeed.ToString("0.0") +
-                          ", vП = " + drive.RightSpeed.ToString("0.0") + " м/с (k = " + drive.SpeedScale.ToString("0.00") + ")\n" +
-                          "ψ' = (vП − vЛ) / B = " + drive.YawRate.ToString("0.0") + " °/с   " + mode +
-                          (drive.Blocked ? "   ПРЕПЯТСТВИЕ" : "") + "\n";
-            if (Time.time < messageUntil) text += message + "\n";
-            return text;
-        }
-    }
-
-    private string ModeText
-    {
-        get { return drive == null || drive.KinematicFallback ? "кинематика (" + fallbackKey + ")" : "физика (" + fallbackKey + ")"; }
-    }
-
-    // Боковое (и продольное) проскальзывание шин спереди и сзади — из WheelHit (только в физике).
-    private string SlipText
-    {
-        get
-        {
-            MechanismVehiclePhysics p = drive != null ? drive.VehiclePhysics : null;
-            if (p == null || !p.Active) return "";
-            return "скольжение шин: перед " + p.FrontSlide.ToString("0.00") + ", зад " + p.RearSlide.ToString("0.00") +
-                   "   угол скольжения кузова " + p.SlipAngle.ToString("0") + "°\n";
+            return Name(model.gear) + "→" + Name(model.selectedGear);
         }
     }
 
@@ -188,7 +152,7 @@ public class MechanismController : MachineBase
             if (Input.GetKeyDown(fallbackKey) && drive != null)
             {
                 drive.SetKinematicFallback(!drive.KinematicFallback);
-                Say("вождение: " + ModeText);
+                Say("вождение: " + (drive.KinematicFallback ? "кинематика" : "физика"));
             }
             if (Input.GetKeyDown(resetKey) && drive != null && drive.VehiclePhysics != null && drive.VehiclePhysics.Active)
             {
@@ -263,51 +227,84 @@ public class MechanismController : MachineBase
         }
     }
 
-    // Крупно — передача и обороты (справа внизу: сверху справа пишет CloudClient), подробности — в панели ConstructionManager.
+    // Правая нижняя панель: передача, скорость, обороты, педали и индикаторы (ручник, блокировка, режим).
     private void OnGUI()
     {
         if (!isControlled || model == null) return;
-        if (bigStyle == null)
+        if (gearStyle == null)
         {
-            bigStyle = new GUIStyle(GUI.skin.label);
-            bigStyle.fontSize = 22;
-            bigStyle.fontStyle = FontStyle.Bold;
-            bigStyle.alignment = TextAnchor.MiddleCenter;
+            gearStyle = new GUIStyle(GUI.skin.label) { fontSize = 40, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            speedStyle = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+            smallStyle = new GUIStyle(GUI.skin.label) { fontSize = 12, alignment = TextAnchor.MiddleLeft };
+            chipStyle = new GUIStyle(GUI.skin.label) { fontSize = 11, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            chipStyle.normal.textColor = Color.white;
         }
-        if (smallStyle == null)
+        if (pixel == null)
         {
-            smallStyle = new GUIStyle(GUI.skin.label);
-            smallStyle.fontSize = 13;
+            pixel = new Texture2D(1, 1);
+            pixel.SetPixel(0, 0, Color.white);
+            pixel.Apply();
         }
-        Rect box = new Rect(Screen.width - 338f, Screen.height - 302f, 330f, 294f);
-        GUI.Box(box, "Машина: двигатель и трансмиссия");
-        GUI.Label(new Rect(box.x, box.y + 22f, box.width, 30f), "Передача  " + GearName + (model.grinding ? "  ХРУСТ" : ""), bigStyle);
-        GUI.Label(new Rect(box.x, box.y + 50f, box.width, 30f), model.rpm.ToString("0") + " об/мин", bigStyle);
+
+        const float W = 250f, H = 168f, pad = 10f;
+        Rect box = new Rect(Screen.width - W - 8f, Screen.height - H - 8f, W, H);
+        GUI.Box(box, GUIContent.none);
+        float x = box.x + pad, y = box.y + pad, inner = W - 2f * pad;
+
+        // Передача (с ходом рычага «3→4») и скорость с оборотами.
+        GUI.color = model.grinding ? new Color(1f, 0.45f, 0.35f) : Color.white;
+        GUI.Label(new Rect(x, y, 70f, 52f), LeverText, gearStyle);
+        GUI.color = Color.white;
         float kmh = drive != null ? Mathf.Abs(drive.Speed) * 3.6f : 0f;
-        GUI.Label(new Rect(box.x, box.y + 78f, box.width, 30f), kmh.ToString("0") + " км/ч", bigStyle);
-        float x = box.x + 10f, w = box.width - 16f, y = box.y + 110f;
-        GUI.Label(new Rect(x, y, w, 20f), "Сцепление (" + clutchKey + "): c = " + (model.clutchEngagement * 100f).ToString("0") +
-            "%, пробуксовка " + model.clutchSlipRpm.ToString("0") + " об/мин", smallStyle);
-        GUI.Label(new Rect(x, y + 20f, w, 20f), "Ручник (" + handbrakeKey + "): " + (model.handbrake ? "ВКЛ" : "выкл") +
-            "   тормоз " + (model.brakePedal * 100f).ToString("0") + "%", smallStyle);
-        GUI.Label(new Rect(x, y + 40f, w, 20f), "Рычаг КПП (1 3 5 / 2 4 R): " + LeverText, smallStyle);
-        GUI.Label(new Rect(x, y + 60f, w, 20f), "Руль " + model.steeringWheelAngle.ToString("+0;-0;0") + "°   колёса Л " +
-            model.steerAngleLeft.ToString("0.0") + "° / П " + model.steerAngleRight.ToString("0.0") + "°", smallStyle);
-        GUI.Label(new Rect(x, y + 80f, w, 20f), "Момент на колёсах: Л " + model.wheelTorqueLeft.ToString("0") + " / П " +
-            model.wheelTorqueRight.ToString("0") + " Н·м", smallStyle);
-        MechanismVehiclePhysics p = drive != null ? drive.VehiclePhysics : null;
-        bool physical = p != null && p.Active;
-        GUI.Label(new Rect(x, y + 100f, w, 20f), "Режим: " + ModeText + "   дифф. (" + diffLockKey + "): " +
-            (model.diffLocked ? "БЛОК" : "открыт"), smallStyle);
-        GUI.Label(new Rect(x, y + 120f, w, 20f), physical
-            ? "Боковое скольжение: перед " + p.FrontSlide.ToString("0.00") + ", зад " + p.RearSlide.ToString("0.00") +
-              "  (β " + p.SlipAngle.ToString("0") + "°)"
-            : "Скольжение шин — только в физике", smallStyle);
-        GUI.Label(new Rect(x, y + 140f, w, 20f), physical
-            ? "Буксование зад: Л " + p.ForwardSlip[2].ToString("0.00") + " / П " + p.ForwardSlip[3].ToString("0.00") +
-              (p.OnTerrain[2] || p.OnTerrain[3] ? "   грунт" : "   дорога")
-            : "", smallStyle);
-        GUI.Label(new Rect(x, y + 160f, w, 20f), handbrakeKey + " ручник, " + diffLockKey + " блок, " + fallbackKey +
-            " физика/кинем., " + resetKey + " на колёса", smallStyle);
+        GUI.Label(new Rect(x + 78f, y + 2f, inner - 78f, 28f), kmh.ToString("0") + " км/ч", speedStyle);
+        GUI.Label(new Rect(x + 78f, y + 30f, inner - 78f, 18f), model.rpm.ToString("0") + " об/мин" + (model.grinding ? "   хруст!" : ""), smallStyle);
+        y += 56f;
+        float rpmShare = Mathf.Clamp01(model.rpm / Mathf.Max(1f, model.MaxRpm));
+        Bar(new Rect(x, y, inner, 5f), rpmShare, rpmShare > 0.9f ? new Color(0.95f, 0.3f, 0.25f) : new Color(0.9f, 0.9f, 0.9f));
+        y += 13f;
+
+        // Педали.
+        Pedal(x, ref y, inner, "Газ", model.throttle, new Color(0.35f, 0.85f, 0.4f));
+        Pedal(x, ref y, inner, "Тормоз", model.brakePedal, new Color(0.95f, 0.35f, 0.3f));
+        Pedal(x, ref y, inner, "Сцепл.", model.clutchPedal, new Color(0.4f, 0.65f, 1f));
+        y += 4f;
+
+        // Индикаторы.
+        float cw = (inner - 8f) / 3f;
+        Chip(new Rect(x, y, cw, 20f), "РУЧНИК", model.handbrake, new Color(0.85f, 0.2f, 0.2f));
+        Chip(new Rect(x + cw + 4f, y, cw, 20f), "БЛОК ДИФФ", model.diffLocked, new Color(0.85f, 0.6f, 0.1f));
+        bool kinematic = drive != null && drive.KinematicFallback;
+        Chip(new Rect(x + 2f * (cw + 4f), y, cw, 20f), kinematic ? "КИНЕМАТИКА" : "ФИЗИКА", true,
+             kinematic ? new Color(0.5f, 0.4f, 0.75f) : new Color(0.25f, 0.5f, 0.35f));
+    }
+
+    private void Pedal(float x, ref float y, float width, string label, float value, Color color)
+    {
+        GUI.Label(new Rect(x, y, 56f, 16f), label, smallStyle);
+        Bar(new Rect(x + 58f, y + 4f, width - 58f, 8f), value, color);
+        y += 18f;
+    }
+
+    private void Bar(Rect r, float value, Color color)
+    {
+        GUI.color = new Color(1f, 1f, 1f, 0.15f);
+        GUI.DrawTexture(r, pixel);
+        GUI.color = color;
+        GUI.DrawTexture(new Rect(r.x, r.y, r.width * Mathf.Clamp01(value), r.height), pixel);
+        GUI.color = Color.white;
+    }
+
+    private void Chip(Rect r, string text, bool on, Color color)
+    {
+        GUI.color = on ? color : new Color(1f, 1f, 1f, 0.12f);
+        GUI.DrawTexture(r, pixel);
+        GUI.color = on ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+        GUI.Label(r, text, chipStyle);
+        GUI.color = Color.white;
+    }
+
+    private void OnDestroy()
+    {
+        if (pixel != null) Destroy(pixel);
     }
 }
