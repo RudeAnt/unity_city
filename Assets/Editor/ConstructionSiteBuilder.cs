@@ -402,27 +402,29 @@ public static class ConstructionSiteBuilder
         GameObject root = MachineRoot("Crane", position);
         Transform t = root.transform;
 
-        Box("Base", t, new Vector3(0f, 0.3f, 0f), new Vector3(4f, 0.6f, 4f), concrete);
-        Box("Mast", t, new Vector3(0f, 9.6f, 0f), new Vector3(1.2f, 18f, 1.2f), yellow);
+        // Размеры уменьшены на 35% (×0.65) относительно первой версии — краном удобнее управлять.
+        Box("Base", t, new Vector3(0f, 0.2f, 0f), new Vector3(2.6f, 0.4f, 2.6f), concrete);
+        Box("Mast", t, new Vector3(0f, 6.25f, 0f), new Vector3(0.8f, 11.7f, 0.8f), yellow);
 
-        // Поворотная часть на вершине мачты.
-        GameObject tower = Empty("TowerPivot", t, new Vector3(0f, 18.6f, 0f));
+        // Поворотная часть на вершине мачты (высота 12.1 м).
+        GameObject tower = Empty("TowerPivot", t, new Vector3(0f, 12.1f, 0f));
         Transform tw = tower.transform;
-        Box("Cabin", tw, new Vector3(0f, 0.7f, 0f), new Vector3(1.5f, 1.4f, 1.5f), glass, false);
-        Box("Jib", tw, new Vector3(0f, 1.2f, 8f), new Vector3(0.6f, 0.6f, 18f), yellow, false);
-        Box("CounterJib", tw, new Vector3(0f, 1.2f, -4f), new Vector3(0.6f, 0.6f, 6f), yellow, false);
-        Box("Counterweight", tw, new Vector3(0f, 0.6f, -6f), new Vector3(1.6f, 1.4f, 1.6f), concrete, false);
+        Box("Cabin", tw, new Vector3(0f, 0.455f, 0f), new Vector3(0.975f, 0.91f, 0.975f), glass, false);
+        Box("Jib", tw, new Vector3(0f, 0.78f, 5.2f), new Vector3(0.4f, 0.4f, 11.7f), yellow, false);          // z от −0.65 до 10.85
+        Box("CounterJib", tw, new Vector3(0f, 0.78f, -2.6f), new Vector3(0.4f, 0.4f, 3.9f), yellow, false);
+        Box("Counterweight", tw, new Vector3(0f, 0.39f, -3.9f), new Vector3(1.04f, 0.91f, 1.04f), concrete, false);
 
-        // Тележка ездит под стрелой, под ней — трос и крюк.
-        GameObject trolley = Empty("Trolley", tw, new Vector3(0f, 0.8f, 8f));
-        Box("TrolleyBody", trolley.transform, Vector3.zero, new Vector3(0.9f, 0.25f, 0.9f), dark, false);
-        GameObject cable = Cyl("Cable", trolley.transform, new Vector3(0f, -4f, 0f), 0.07f, 8f, dark, ColNone);
+        // Тележка ездит под стрелой (низ стрелы — 0.58), под ней — трос и крюк.
+        GameObject trolley = Empty("Trolley", tw, new Vector3(0f, 0.48f, 5.2f));
+        Box("TrolleyBody", trolley.transform, Vector3.zero, new Vector3(0.6f, 0.16f, 0.6f), dark, false);
+        GameObject cable = Cyl("Cable", trolley.transform, new Vector3(0f, -2.6f, 0f), 0.05f, 5.2f, dark, ColNone);
 
-        GameObject hook = Empty("Hook", trolley.transform, new Vector3(0f, -8f, 0f));
-        Box("HookBlock", hook.transform, Vector3.zero, new Vector3(0.5f, 0.4f, 0.5f), red);
+        GameObject hook = Empty("Hook", trolley.transform, new Vector3(0f, -5.2f, 0f));
+        Box("HookBlock", hook.transform, Vector3.zero, new Vector3(0.35f, 0.28f, 0.35f), red);
         KinematicBody(hook);
 
-        GameObject cameraTarget = Empty("CameraTarget", t, new Vector3(0f, 8f, 0f));
+        // Точка камеры — над крышей кабины, вращается вместе с башней (вид сверху на стрелу и площадку).
+        GameObject cameraTarget = Empty("CameraTarget", tw, new Vector3(0f, 1.1f, 0.4f));
 
         CraneController controller = root.AddComponent<CraneController>();
         controller.machineId = "crane-1";
@@ -432,9 +434,15 @@ public static class ConstructionSiteBuilder
         controller.trolley = trolley.transform;
         controller.hook = hook.transform;
         controller.cable = cable.transform;
-        controller.trolleyPosition = 8f;
-        controller.cableLength = 8f;
-        ExitPoint(controller, new Vector3(-3.2f, 0f, 0f));
+        controller.trolleyMin = 1.95f;       // ×0.65 от 3 м: не заезжать в кабину
+        controller.trolleyMax = 9.75f;       // ×0.65 от 15 м: конец стрелы — 10.85 м
+        controller.cableMax = 20f;           // ниже земли всё равно не пустит groundY
+        controller.trolleySpeed = 1.8f;
+        controller.hookSpeed = 2.2f;
+        controller.cableThickness = 0.05f;
+        controller.trolleyPosition = 5.2f;
+        controller.cableLength = 5.2f;
+        ExitPoint(controller, new Vector3(-2.4f, 0f, 0f));
 
         SetLayer(root, PhysicsLayers.Machine);
         return controller;
@@ -445,10 +453,11 @@ public static class ConstructionSiteBuilder
         Transform parent = Empty("CraneCargo", siteRoot, Vector3.zero).transform;
         Vector3[] positions =
         {
-            new Vector3(34f, 0.45f, 10f),
-            new Vector3(36.2f, 0.45f, 10f),
-            new Vector3(35.1f, 1.3f, 10f),
-            new Vector3(36f, 0.45f, -12f)
+            // Кран в (31; −0.5); смещения грузов уменьшены ×0.65, чтобы остаться в досягаемости тележки (1.95–9.75 м).
+            new Vector3(32.6f, 0.45f, 6.3f),
+            new Vector3(34.8f, 0.45f, 6.3f),
+            new Vector3(33.7f, 1.3f, 6.3f),
+            new Vector3(34.25f, 0.45f, -8f)
         };
         for (int i = 0; i < positions.Length; i++)
         {

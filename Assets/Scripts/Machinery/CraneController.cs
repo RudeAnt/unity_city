@@ -3,6 +3,8 @@ using UnityEngine;
 // ПЗ 12–16: башенный кран. A/D — поворот башни, W/S — тележка по стреле,
 // R/F — крюк вверх/вниз, Space — зацепить или отпустить груз (CraneCargo) рядом с крюком.
 // Трос — цилиндр, который каждый шаг растягивается от тележки до крюка.
+// Shift — вид из кабины ↔ вид с крюка (камеру переключает MachineCamera по HookView).
+// Shift не конфликтует с бегом: пока игрок в технике, его объект выключен; другие машины Shift не читают.
 public class CraneController : MachineBase
 {
     [Header("Части крана")]
@@ -34,6 +36,18 @@ public class CraneController : MachineBase
     public float grabRadius = 1.3f;
     public float cableThickness = 0.07f;
 
+    [Header("Камера (Shift — кабина / крюк)")]
+    public float cabinViewDistance = 10f;   // от точки над кабиной
+    public float cabinViewPitch = 35f;
+    public float hookViewDistance = 7f;     // от точки под крюком
+    public float hookViewPitch = 65f;       // смотрим сверху вниз на груз и землю
+    public float hookViewDrop = 1f;         // точка взгляда ниже крюка — там висит груз
+
+    private bool hookView;
+
+    public bool HookView { get { return hookView; } }
+    public Vector3 HookFocus { get { return hook != null ? hook.position + Vector3.down * hookViewDrop : transform.position; } }
+
     private readonly Collider[] overlapBuffer = new Collider[32];
     private Vector3 trolleyBasePosition;
     private float rotateVelocity;
@@ -56,7 +70,8 @@ public class CraneController : MachineBase
             return "A/D — поворот башни\n" +
                    "W/S — тележка от башни/к башне\n" +
                    "R/F — крюк вверх/вниз\n" +
-                   "Space — зацепить/отпустить груз";
+                   "Space — зацепить/отпустить груз\n" +
+                   "Shift — вид из кабины / с крюка";
         }
     }
 
@@ -69,7 +84,13 @@ public class CraneController : MachineBase
 
     private void Update()
     {
-        if (isControlled && Input.GetKeyDown(KeyCode.Space)) ToggleGrab();
+        if (!isControlled)
+        {
+            hookView = false;   // следующая посадка — снова вид из кабины
+            return;
+        }
+        if (Input.GetKeyDown(KeyCode.Space)) ToggleGrab();
+        if (Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.RightShift)) hookView = !hookView;
     }
 
     private void FixedUpdate()
