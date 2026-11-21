@@ -72,7 +72,8 @@ public static class RoomSceneBuilder
         BuildWindowAndBlinds(room);
 
         // --- Портал, игрок, подсказки ---
-        Portal("Portal_ToCity", new Vector3(8.5f, 0f, 0f), 90f, CitySceneBuilder.SceneName, "FromRoom", C(255, 150, 60));
+        GameObject portal = Portal("Portal_ToCity", new Vector3(8.5f, 0f, 0f), 90f, CitySceneBuilder.SceneName, "FromRoom", C(255, 150, 60));
+        TamePortalLight(portal);
         SpawnPoint("FromCity", new Vector3(6.8f, 0.05f, 0f), 270f);
         Spawn(PrefabFactory.Player, new Vector3(6.8f, 0.05f, 0f), 270f);
 
@@ -107,6 +108,30 @@ public static class RoomSceneBuilder
             Mat("Item_Purple", C(150, 90, 180))
         };
         itemPhysics = PhysMat("ItemPhysics", 0.6f, 0.1f);
+    }
+
+    // ---------- Лампа портала ----------
+
+    // ПЗ 8–9: лампа портала светит только в пределах самого портала (≈1.5 м). У общего Portal() она стоит за
+    // плоскостью портала вплотную к задней стене прихожей и с range 7 м доставала через проём до стен и потолка
+    // комнаты, особенно заметно при выключенном свете. Здесь она переносится перед порталом, range сокращается
+    // до 1.2 м (до потолка 1.3 м, до боковых стен прихожей 2 м — не достаёт), пульсация слабее, тени мягкие —
+    // сквозь стену не проходит. Свечение кольца и поверхности — эмиссия материалов, от лампы не зависит.
+    private const float PortalLightRange = 1.2f;
+    private const float PortalLightMin = 0.6f, PortalLightMax = 1.3f;
+
+    private static void TamePortalLight(GameObject portal)
+    {
+        PortalEffect effect = portal != null ? portal.GetComponent<PortalEffect>() : null;
+        if (effect == null || effect.glowLight == null) return;
+        Light light = effect.glowLight;
+        light.transform.localPosition = new Vector3(0f, 1.7f, -0.3f);   // перед поверхностью, со стороны прихожей
+        light.range = PortalLightRange;
+        light.intensity = PortalLightMax;
+        light.shadows = LightShadows.Soft;
+        light.shadowStrength = 1f;
+        effect.minIntensity = PortalLightMin;
+        effect.maxIntensity = PortalLightMax;
     }
 
     // ---------- Стены, пол, потолок ----------
