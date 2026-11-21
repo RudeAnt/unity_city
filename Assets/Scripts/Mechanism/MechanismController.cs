@@ -3,18 +3,20 @@ using UnityEngine;
 // ПЗ 13–16 (цифровой двойник): управление «полупрозрачной машиной» в 02_City (стенд и поездка).
 // Игрок садится по E (MachineSeat → ConstructionManager, как в технику), камера — MachineCamera сзади-сверху.
 // Клавиши читаются только пока игрок в машине (KeyHeld/KeyAxis из MachineBase и проверка isControlled),
-// поэтому не мешают другой технике: W — газ, S — тормоз, A/D — руль, PageUp/R и PageDown/F — передача
-// вверх/вниз, N — нейтраль, X — задний ход, B — заехать на стенд, T — прозрачность, M — замедленный показ.
-// E (выход), F1–F3, Tab, C, Esc не заняты. Включённая передача снимает машину с домкратов (MechanismStandMount),
-// дальше она едет по ωЛ/ωП модели (MechanismDrive). Не управляют — нейтраль и тормоз: машина стоит.
+// поэтому не мешают другой технике: W — педаль газа, S — тормоза, Left Ctrl — педаль сцепления, Space — ручник
+// (вкл/выкл), A/D — руль, PageUp/R и PageDown/F — рычаг КПП на передачу вверх/вниз, N — нейтраль, X — задний ход,
+// B — заехать на стенд, T — прозрачность, M — замедленный показ. E (выход), F1–F3, Tab, C, Esc не заняты.
+// Контроллер только выставляет входы модели (педали, руль, рычаг): шаг модели и показ — в MechanismModel.Update,
+// поэтому у контроллера более ранний порядок выполнения. Включённая передача снимает машину с домкратов
+// (MechanismStandMount), дальше она едет по ωЛ/ωП модели (MechanismDrive). Не управляют — нейтраль и ручник.
 // Машина не входит в ConstructionManager.machines, поэтому телеметрия в облако пока не уходит (отдельный заход).
+[DefaultExecutionOrder(-50)]
 public class MechanismController : MachineBase
 {
     [SerializeField] private MechanismModel model;
     [SerializeField] private BodyTransparency body;
     [SerializeField] private MechanismDrive drive;
     [SerializeField] private MechanismStandMount mount;
-    [SerializeField] private float steerSpeed = 2f;          // как быстро руль доходит до упора, 1/с
     [SerializeField] private float highSpeedSteer = 0.35f;   // доля руля на максимальной скорости (чтобы не крутиться волчком)
     [SerializeField] private float reverseMaxSpeed = 0.5f;   // задний ход включается только почти на месте, м/с
     [SerializeField] private float cameraDistance = 7f;      // третье лицо сзади-сверху: виден механизм под кузовом
@@ -22,12 +24,15 @@ public class MechanismController : MachineBase
     [SerializeField] private float messageTime = 2.5f;       // сколько секунд держится подсказка «нельзя»
     [SerializeField] private KeyCode reverseKey = KeyCode.X;
     [SerializeField] private KeyCode standKey = KeyCode.B;
+    [SerializeField] private KeyCode clutchKey = KeyCode.LeftControl;
+    [SerializeField] private KeyCode handbrakeKey = KeyCode.Space;
 
     private bool wasControlled;
     private float savedDistance;
     private float savedPitch;
     private MachineCamera machineCamera;
     private GUIStyle bigStyle;
+    private GUIStyle smallStyle;
     private string message = "";
     private float messageUntil;
 
@@ -41,9 +46,11 @@ public class MechanismController : MachineBase
     {
         get
         {
-            return "W — газ, S — тормоз (плавно до остановки)\n" +
-                   "A/D — руль (разные скорости колёс в дифференциале)\n" +
+            return "W — газ (заслонка), S — тормоз (суппорты на всех колёсах)\n" +
+                   clutchKey + " — сцепление (держать), " + handbrakeKey + " — ручник вкл/выкл\n" +
+                   "A/D — руль ±" + (model != null ? model.MaxWheelTurn : 450f).ToString("0") + "° (рейка, трапеция, дифференциал)\n" +
                    "PageUp / R — передача вверх, PageDown / F — вниз, N — нейтраль\n" +
+                   "без сцепления при разнице оборотов — «хруст» синхронизатора\n" +
                    reverseKey + " — задний ход вкл/выкл (почти на месте)\n" +
                    "передача на стенде — съезд с домкратов\n" +
                    standKey + " — заехать на стенд (рядом с постаментом)\n" +
@@ -57,8 +64,13 @@ public class MechanismController : MachineBase
         get
         {
             if (model == null) return "";
-            return "передача: " + GearName + "   i = " + (model.gear > 0 ? model.CurrentRatio.ToString("0.00") : "—") +
-                   ", iГП = " + model.FinalDrive.ToString("0.0") + "\n" +
+            return "передача: " + GearName + "   i = " + (model.gear != 0 ? model.CurrentRatio.ToString("0.00") : "—") +
+                   ", iГП = " + model.FinalDrive.ToString("0.0") + "   рычаг: " + LeverText + (model.grinding ? "   ХРУСТ" : "") + "\n" +
+                   "сцепление c = " + model.clutchEngagement.ToString("0.00") + ", M = " + model.clutchTorque.ToString("0") +
+                   " Н·м, пробуксовка " + model.clutchSlipRpm.ToString("0") + " об/мин   ручник: " + (model.handbrake ? "вкл" : "выкл") + "\n" +
+                   "руль " + model.steeringWheelAngle.ToString("+0;-0;0") + "°, рейка " + (model.rackPosition * 1000f).ToString("+0;-0;0") +
+                   " мм, колёса Л " + model.steerAngleLeft.ToString("0.0") + "° / П " + model.steerAngleRight.ToString("0.0") + "°\n" +
+                   "момент на колёсах: Л " + model.wheelTorqueLeft.ToString("0") + ", П " + model.wheelTorqueRight.ToString("0") + " Н·м\n" +
                    "φ коленвала: " + model.crankAngle.ToString("0") + "°   поршень 1: " + (model.pistonPosition[0] * 1000f).ToString("0") + " мм\n" +
                    "ω кардана: " + model.outputShaftOmega.ToString("0.0") + " рад/с\n" +
                    "колесо Л: " + model.wheelOmegaLeft.ToString("0.0") + "   П: " + model.wheelOmegaRight.ToString("0.0") + " рад/с\n" +
@@ -70,7 +82,23 @@ public class MechanismController : MachineBase
 
     private string GearName
     {
-        get { return model == null || model.gear == 0 ? "N" : (model.gear < 0 ? "R" : model.gear.ToString()); }
+        get { return model == null ? "N" : Name(model.gear); }
+    }
+
+    private static string Name(int g)
+    {
+        return g == 0 ? "N" : (g < 0 ? "R" : g.ToString());
+    }
+
+    // Рычаг: куда переключаем и включилась ли передача (рычаг дошёл до конца хода).
+    private string LeverText
+    {
+        get
+        {
+            if (model == null) return "";
+            if (model.selectedGear == model.gear) return Name(model.gear);
+            return Name(model.gear) + " → " + Name(model.selectedGear) + " (ход рычага)";
+        }
     }
 
     // Строки о поездке: скорость, vЛ/vП (с масштабом оборотов k) и рыскание, режим стенда.
@@ -122,6 +150,7 @@ public class MechanismController : MachineBase
 
         if (isControlled)
         {
+            if (Input.GetKeyDown(handbrakeKey)) model.handbrake = !model.handbrake;
             if (Input.GetKeyDown(KeyCode.PageUp) || Input.GetKeyDown(KeyCode.R)) model.ShiftUp();
             if (Input.GetKeyDown(KeyCode.PageDown) || Input.GetKeyDown(KeyCode.F)) model.ShiftDown();
             if (Input.GetKeyDown(KeyCode.N)) model.SetNeutral();
@@ -138,17 +167,19 @@ public class MechanismController : MachineBase
             if (model.gear != 0 && mount != null && mount.OnStand) mount.Lower();
         }
 
-        model.throttle = KeyHeld(KeyCode.W) ? 1f : 0f;
-        model.brake = !isControlled || KeyHeld(KeyCode.S);
+        // Только входы: педали, руль и ручник двигает сама модель (MechanismModel.Update, после этого Update).
+        model.throttleInput = KeyHeld(KeyCode.W) ? 1f : 0f;
+        model.brakeInput = KeyHeld(KeyCode.S) ? 1f : 0f;
+        model.clutchInput = KeyHeld(clutchKey) ? 1f : 0f;
+        if (!isControlled) model.handbrake = true;
         float speedShare = drive != null ? Mathf.Clamp01(Mathf.Abs(drive.Speed) / drive.MaxSpeed) : 0f;
         float steerLimit = Mathf.Lerp(1f, highSpeedSteer, speedShare);
-        model.steer = Mathf.MoveTowards(model.steer, KeyAxis(KeyCode.D, KeyCode.A) * steerLimit, steerSpeed * Time.deltaTime);
-        model.Step(Time.deltaTime);
+        model.steerInput = KeyAxis(KeyCode.D, KeyCode.A) * steerLimit;
     }
 
     private void ToggleReverse()
     {
-        if (model.gear < 0)
+        if (model.selectedGear < 0)
         {
             model.SetNeutral();
             return;
@@ -165,7 +196,12 @@ public class MechanismController : MachineBase
     private void OnControlChanged(bool controlled)
     {
         wasControlled = controlled;
-        if (!controlled && model != null) model.SetNeutral();   // вышли — машина на нейтрали и на тормозе
+        if (model != null)
+        {
+            // Вышли — нейтраль и ручник; сели — ручник отпущен (машина стоит на стенде).
+            if (!controlled) model.SetNeutral();
+            model.handbrake = !controlled;
+        }
         if (machineCamera == null) machineCamera = FindObjectOfType<MachineCamera>(true);
         if (machineCamera == null) return;
         if (controlled)
@@ -193,11 +229,26 @@ public class MechanismController : MachineBase
             bigStyle.fontStyle = FontStyle.Bold;
             bigStyle.alignment = TextAnchor.MiddleCenter;
         }
-        Rect box = new Rect(Screen.width - 230f, Screen.height - 120f, 222f, 112f);
+        if (smallStyle == null)
+        {
+            smallStyle = new GUIStyle(GUI.skin.label);
+            smallStyle.fontSize = 13;
+        }
+        Rect box = new Rect(Screen.width - 318f, Screen.height - 222f, 310f, 214f);
         GUI.Box(box, "Машина: двигатель и трансмиссия");
-        GUI.Label(new Rect(box.x, box.y + 22f, box.width, 30f), "Передача  " + GearName, bigStyle);
+        GUI.Label(new Rect(box.x, box.y + 22f, box.width, 30f), "Передача  " + GearName + (model.grinding ? "  ХРУСТ" : ""), bigStyle);
         GUI.Label(new Rect(box.x, box.y + 50f, box.width, 30f), model.rpm.ToString("0") + " об/мин", bigStyle);
         float kmh = drive != null ? Mathf.Abs(drive.Speed) * 3.6f : 0f;
         GUI.Label(new Rect(box.x, box.y + 78f, box.width, 30f), kmh.ToString("0") + " км/ч", bigStyle);
+        float x = box.x + 10f, w = box.width - 16f, y = box.y + 110f;
+        GUI.Label(new Rect(x, y, w, 20f), "Сцепление (" + clutchKey + "): c = " + (model.clutchEngagement * 100f).ToString("0") +
+            "%, пробуксовка " + model.clutchSlipRpm.ToString("0") + " об/мин", smallStyle);
+        GUI.Label(new Rect(x, y + 20f, w, 20f), "Ручник (" + handbrakeKey + "): " + (model.handbrake ? "ВКЛ" : "выкл") +
+            "   тормоз " + (model.brakePedal * 100f).ToString("0") + "%", smallStyle);
+        GUI.Label(new Rect(x, y + 40f, w, 20f), "Рычаг КПП (1 3 5 / 2 4 R): " + LeverText, smallStyle);
+        GUI.Label(new Rect(x, y + 60f, w, 20f), "Руль " + model.steeringWheelAngle.ToString("+0;-0;0") + "°   колёса Л " +
+            model.steerAngleLeft.ToString("0.0") + "° / П " + model.steerAngleRight.ToString("0.0") + "°", smallStyle);
+        GUI.Label(new Rect(x, y + 80f, w, 20f), "Момент на колёсах: Л " + model.wheelTorqueLeft.ToString("0") + " / П " +
+            model.wheelTorqueRight.ToString("0") + " Н·м", smallStyle);
     }
 }
