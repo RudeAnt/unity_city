@@ -4,7 +4,8 @@ using UnityEngine;
 // по уже посчитанным значениям (никакой физики). Коленвал и распредвал вращаются вокруг локальной Z двигателя,
 // поршни и шатуны ставятся по формуле кривошипно-шатунного механизма, клапаны опускаются на подъём кулачка;
 // в коробке крутятся валы и все пары шестерён (постоянное зацепление), включённая пара подсвечена;
-// карданный вал, корпус дифференциала с сателлитами, полуоси и колёса крутятся со своими ω.
+// карданный вал, корпус дифференциала с сателлитами, полуоси и колёса крутятся со своими ω,
+// передние колёса поворачиваются на угол руля δ.
 public class MechanismVisuals : MonoBehaviour
 {
     [SerializeField] private MechanismModel model;
@@ -39,8 +40,7 @@ public class MechanismVisuals : MonoBehaviour
     [SerializeField] private Transform frontLeftSteer;
     [SerializeField] private Transform frontRightSteer;
     [SerializeField] private Transform frontLeftSpin;
-    [SerializeField] private Transform frontRightSpin;
-    [SerializeField] private float maxSteerAngle = 25f;
+    [SerializeField] private Transform frontRightSpin;   // угол поворота колёс — MechanismModel.MaxSteerAngle
 
     private Vector3[] intakeClosed;
     private Vector3[] exhaustClosed;
@@ -158,7 +158,7 @@ public class MechanismVisuals : MonoBehaviour
         if (halfShaftLeft != null) halfShaftLeft.localRotation = Quaternion.Euler(model.wheelAngleLeft, 0f, 0f);
         if (halfShaftRight != null) halfShaftRight.localRotation = Quaternion.Euler(model.wheelAngleRight, 0f, 0f);
 
-        Quaternion steer = Quaternion.Euler(0f, model.steer * maxSteerAngle, 0f);
+        Quaternion steer = Quaternion.Euler(0f, model.steer * model.MaxSteerAngle, 0f);
         if (frontLeftSteer != null) frontLeftSteer.localRotation = steer;
         if (frontRightSteer != null) frontRightSteer.localRotation = steer;
         Quaternion spin = Quaternion.Euler(model.frontWheelAngle, 0f, 0f);

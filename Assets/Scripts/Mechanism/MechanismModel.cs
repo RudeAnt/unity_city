@@ -4,7 +4,8 @@ using UnityEngine;
 // Все связи детерминированные, без физики: обороты → угол коленвала φ → поршни (кривошипно-шатунный
 // механизм), распредвал φ/2 → клапаны; коробка (5 передач + нейтраль) → карданный вал → главная передача →
 // дифференциал → левое и правое колёса. Входы (газ, тормоз, руль, передача) задаёт MechanismController,
-// визуализацию делает MechanismVisuals. Публичные поля-значения — то, что потом можно отправлять в облако.
+// визуализацию делает MechanismVisuals, езду по ωЛ/ωП — MechanismDrive. Руль задаёт только соотношение
+// скоростей колёс в дифференциале (по кинематике поворота: радиус R = L / tg δ), отдельной «формулы поворота» нет. Публичные поля-значения — то, что потом можно отправлять в облако.
 public class MechanismModel : MonoBehaviour
 {
     // Смещение рабочего цикла цилиндров 1–4 в градусах коленвала (цикл — 720°).
@@ -19,7 +20,7 @@ public class MechanismModel : MonoBehaviour
     [SerializeField] private float rpmFallRate = 1500f;     // при отпущенном газе
     [SerializeField] private float brakeFallRate = 4000f;   // при тормозе (S)
     [SerializeField] private float crankRadius = 0.06f;     // r — радиус кривошипа, м
-    [SerializeField] private float rodLength = 0.18f;       // l — длина шатуна, м
+    [SerializeField] private float rodLength = 0.15f;       // l — длина шатуна, м
 
     [Header("Клапаны (подъём по кулачку)")]
     [SerializeField] private float valveLift = 0.012f;      // наибольший подъём, м
@@ -30,13 +31,18 @@ public class MechanismModel : MonoBehaviour
 
     [Header("Коробка передач и главная передача")]
     [SerializeField] private float[] gearRatios = { 3.67f, 2.10f, 1.36f, 1.00f, 0.82f };
+    [SerializeField] private float reverseRatio = 3.5f;     // задняя передача (знак «−» даёт сама модель)
     [SerializeField] private float finalDrive = 3.9f;       // передаточное число главной передачи
     [SerializeField] private float clutchRate = 4f;         // как быстро выходной вал догоняет обороты двигателя, 1/с
     [SerializeField] private float coastDecay = 0.5f;       // замедление вращения на нейтрали, 1/с
-    [SerializeField] private float brakeDecay = 3f;         // замедление колёс тормозом на нейтрали, 1/с
+    [SerializeField] private float brakeDecay = 0.35f;      // тормоз (S): сцепление выжато, вал кардана гаснет, 1/с
+    [SerializeField] private float brakeStopRate = 60f;     // и ещё линейно, рад/с², — чтобы дойти точно до нуля
 
-    [Header("Дифференциал")]
-    [SerializeField] private float steerSplit = 0.35f;      // при полном руле внутреннее колесо на 35% медленнее среднего
+    [Header("Дифференциал и рулевая геометрия")]
+    [SerializeField] private float track = 1.4f;            // B — колея, м
+    [SerializeField] private float wheelbase = 2.7f;        // L — база, м
+    [SerializeField] private float wheelRadius = 0.32f;     // R — радиус колеса, м
+    [SerializeField] private float maxSteerAngle = 25f;     // δ при полном руле, °
     [SerializeField] private int sideGearTeeth = 16;        // зубья полуосевой шестерни
     [SerializeField] private int spiderTeeth = 10;          // зубья сателлита
 
@@ -50,7 +56,7 @@ public class MechanismModel : MonoBehaviour
     public float steer;           // −1 (влево) .. +1 (вправо)
 
     [Header("Состояние (для экрана и облака)")]
-    public int gear;              // 0 — нейтраль, 1..5
+    public int gear;              // −1 — задний ход, 0 — нейтраль, 1..5
     public float rpm;             // обороты коленвала, об/мин
     public float crankAngle;      // φ, 0..720°
     public float camAngle;        // φ/2, 0..360°
@@ -85,7 +91,30 @@ public class MechanismModel : MonoBehaviour
     public float FinalDrive { get { return finalDrive; } }
     public float IntakeCenter { get { return intakeCenter; } }
     public float ExhaustCenter { get { return exhaustCenter; } }
-    public float CurrentRatio { get { return gear > 0 ? gearRatios[gear - 1] : 0f; } }
+    public float CurrentRatio { get { return gear > 0 ? gearRatios[gear - 1] : (gear < 0 ? -reverseRatio : 0f); } }
+    public float Track { get { return track; } }
+    public float Wheelbase { get { return wheelbase; } }
+    public float WheelRadius { get { return wheelRadius; } }
+    public float MaxSteerAngle { get { return maxSteerAngle; } }
+
+    // Наибольшая ω колёс: максимальные обороты на высшей передаче (по ней MechanismDrive масштабирует скорость).
+    public float TopWheelOmega
+    {
+        get
+        {
+            float minRatio = float.MaxValue;
+            for (int i = 0; i < gearRatios.Length; i++) minRatio = Mathf.Min(minRatio, gearRatios[i]);
+            return maxRpm * 2f * Mathf.PI / 60f / minRatio / finalDrive;
+        }
+    }
+
+    // Геометрия шасси задаётся сборщиком стенда (колея, база, радиус колеса).
+    public void ConfigureChassis(float trackWidth, float wheelBase, float radius)
+    {
+        track = trackWidth;
+        wheelbase = wheelBase;
+        wheelRadius = radius;
+    }
     public float TimeScale { get { return useSlowMotion ? slowMotion : 1f; } }
 
     public float GetRatio(int index)
@@ -101,8 +130,16 @@ public class MechanismModel : MonoBehaviour
     }
 
     public void ShiftUp() { gear = Mathf.Min(gear + 1, gearRatios.Length); }
-    public void ShiftDown() { gear = Mathf.Max(gear - 1, 0); }
+    public void ShiftDown() { if (gear > 0) gear--; }
     public void SetNeutral() { gear = 0; }
+    public void SetReverse() { gear = -1; }
+
+    // Машина упёрлась в препятствие: вал кардана и колёса останавливаются (дальше сцепление снова разгоняет).
+    public void StopWheels()
+    {
+        outputShaftOmega = 0f;
+        if (gear != 0) inputShaftOmega = 0f;
+    }
 
     // Кривошипно-шатунный механизм: расстояние от оси коленвала до поршневого пальца при угле кривошипа θ.
     public float PistonX(float thetaDegrees)
@@ -131,10 +168,11 @@ public class MechanismModel : MonoBehaviour
         rpm = Mathf.MoveTowards(rpm, target, rate * dt);
         engineOmega = rpm * 2f * Mathf.PI / 60f;
 
-        // Коробка: на передаче выходной вал через «сцепление» догоняет ωдв / i; первичный вал = ωвых · i.
-        // На нейтрали первичный вал крутится с двигателем, выходной — по инерции замедляется.
+        // Коробка: на передаче выходной вал через «сцепление» догоняет ωдв / i; первичный вал = ωвых · i
+        // (на задней передаче i < 0 — вал кардана крутится назад). На нейтрали первичный вал крутится
+        // с двигателем, выходной — по инерции замедляется. Тормоз: сцепление выжато, вал плавно гаснет до нуля.
         float ratio = CurrentRatio;
-        if (gear > 0)
+        if (gear != 0 && !brake)
         {
             float sync = engineOmega / ratio;
             outputShaftOmega = Mathf.Lerp(outputShaftOmega, sync, 1f - Mathf.Exp(-clutchRate * dt));
@@ -142,13 +180,16 @@ public class MechanismModel : MonoBehaviour
         }
         else
         {
-            outputShaftOmega *= Mathf.Exp(-(brake ? brakeDecay : coastDecay) * dt);
-            inputShaftOmega = engineOmega;
+            float decayed = outputShaftOmega * Mathf.Exp(-(brake ? brakeDecay : coastDecay) * dt);
+            outputShaftOmega = Mathf.MoveTowards(decayed, 0f, (brake ? brakeStopRate : 0f) * dt);
+            inputShaftOmega = gear != 0 ? outputShaftOmega * ratio : engineOmega;
         }
 
-        // Дифференциал: (ωL + ωR) / 2 = ωкардана / iГП; руль перераспределяет скорость между колёсами.
+        // Дифференциал: (ωL + ωR) / 2 = ωкардана / iГП; руль перераспределяет скорость между колёсами
+        // так, как требует поворот вокруг центра на радиусе Rп = L / tg δ: ωЛ,П = ωср · (1 ± (B/2) / Rп).
         carrierOmega = outputShaftOmega / finalDrive;
-        float split = Mathf.Clamp(steer, -1f, 1f) * steerSplit;
+        float delta = Mathf.Clamp(steer, -1f, 1f) * maxSteerAngle * Mathf.Deg2Rad;
+        float split = 0.5f * track * Mathf.Tan(delta) / Mathf.Max(0.1f, wheelbase);
         wheelOmegaLeft = carrierOmega * (1f + split);
         wheelOmegaRight = carrierOmega * (1f - split);
         spiderOmega = (wheelOmegaRight - wheelOmegaLeft) * 0.5f * sideGearTeeth / spiderTeeth;

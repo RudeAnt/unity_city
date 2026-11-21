@@ -13,6 +13,10 @@ public class GearVisual : MonoBehaviour
 
     private Mesh mesh;
 
+    // Для проверки габаритов в редакторе (меш тогда ещё не построен).
+    public float OuterRadius { get { return radius + toothDepth * 0.5f; } }
+    public float Thickness { get { return thickness; } }
+
     public void Configure(int teethCount, float pitchRadius, float depth, float width)
     {
         teeth = teethCount;

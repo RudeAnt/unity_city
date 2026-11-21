@@ -1,75 +1,146 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using static BuildKit;
 
 // Editor-инструмент, ПЗ 13–16 (цифровой двойник): стенд «полупрозрачная машина» в 02_City —
-// на тротуаре у восточного забора стройплощадки (вне забора). Машина стоит на домкратах, ничего не едет.
-// Всё из примитивов; зубчатые колёса — меши из кода (GearVisual). Координаты — локальные у корня стенда,
-// машина смотрит вдоль +Z: двигатель продольно спереди, за ним коробка, карданный вал к заднему мосту.
-// Вызывается из ConstructionSiteBuilder после создания ConstructionManager (посадка по E — как в технику).
+// на тротуаре у восточного забора стройплощадки (вне забора). Стенд (плита и домкраты) неподвижен,
+// машина — его дочерний объект «Car» с кинематическим Rigidbody: на стенде стоит на домкратах, с передачей
+// съезжает и едет (MechanismDrive, MechanismStandMount). Всё из примитивов; зубчатые колёса — меши из кода
+// (GearVisual). Координаты машины — локальные: начало — на земле под серединой, машина смотрит вдоль +Z,
+// двигатель продольно спереди, за ним коробка, карданный вал к заднему мосту.
+// После сборки в лог пишутся габариты внутренних деталей относительно кузова (запас ≥ 0.05 м).
+// Вызывается из ConstructionSiteBuilder; Tools → Rebuild Mechanism Stand пересобирает только стенд в 02_City.
 public static class MechanismStandBuilder
 {
     // Тротуар между забором (x = −48) и дорогой (x = −46), высота плиты 0.15.
     public static readonly Vector3 StandPosition = new Vector3(-46.95f, 0.15f, -60f);
+    private const string RootName = "MechanismStand";
 
-    private const float WheelY = 0.45f;          // ось колёс (машина поднята домкратами)
+    private const float PlateTop = 0.12f;
+    private const float StandLift = 0.15f;      // на сколько домкраты поднимают колёса над плитой
     private const float WheelRadius = 0.32f;
-    private const float TrackHalf = 0.7f;        // половина колеи
+    private const float WheelY = WheelRadius;   // ось колёс над землёй (в координатах машины)
+    private const float TrackHalf = 0.7f;       // половина колеи
     private const float FrontAxleZ = 1.45f;
     private const float RearAxleZ = -1.25f;
-    private const float CrankY = 0.55f;          // ось коленвала и первичного вала
-    private const float GearCenters = 0.14f;     // межосевое расстояние валов коробки
-    private const float GearModule = 0.01f;      // модуль: число зубьев = 2r / m
+    private const float JackTop = 0.28f;        // верх домкрата — низ балки моста, в координатах машины
+    private const float CrankY = 0.405f;        // ось коленвала и первичного вала
+    private const float GearCenters = 0.11f;    // межосевое расстояние валов коробки
+    private const float GearModule = 0.01f;     // модуль: число зубьев = 2r / m
+    private const float RodLength = 0.15f;      // = MechanismModel.rodLength по умолчанию
+    private const float CrankRadius = 0.06f;    // = MechanismModel.crankRadius
+    private const float BodyMargin = 0.05f;     // требуемый запас внутренних деталей до кузова
+
+    // Кузов (в координатах машины): по ним же проверяются габариты.
+    private const float HoodY = 0.93f;          // центр капота и крышки багажника (толщина 0.03)
+    private const float FloorTop = 0.13f;       // верх днища
+    private const float SideInnerX = 0.815f;    // внутренняя грань боковин
+    private const float FrontInnerZ = 1.935f;
+    private const float RearInnerZ = -1.735f;
 
     private static readonly float[] CylinderZ = { 0.55f, 0.75f, 0.95f, 1.15f };
     private static readonly float[] GearZ = { 0.2f, 0.1f, 0f, -0.1f, -0.2f };   // пары 1…5 передач
 
     private static Material bodyMat, housingMat, glass, crankMat, pistonMat, rodMat, valveMat, gearIdle, gearActive,
-        shaftMat, diffMat, spiderMat, tireMat, rimMat, standMat, steelMat, sparkMat;
+        shaftMat, diffMat, spiderMat, tireMat, rimMat, standMat, steelMat, sparkMat, plugMat;
+
+    // Пересобрать только стенд в 02_City (остальная сцена не трогается). Для batch: -executeMethod MechanismStandBuilder.RebuildInCity
+    [MenuItem("Tools/Rebuild Mechanism Stand (02_City)")]
+    public static void RebuildInCity()
+    {
+        var scene = EditorSceneManager.OpenScene(ScenePath(CitySceneBuilder.SceneName), OpenSceneMode.Single);
+        foreach (GameObject go in scene.GetRootGameObjects())
+        {
+            if (go.name == RootName) Object.DestroyImmediate(go);
+        }
+        ConstructionManager manager = Object.FindObjectOfType<ConstructionManager>();
+        if (manager == null)
+        {
+            Debug.LogError("MechanismStandBuilder: в 02_City нет ConstructionManager");
+            return;
+        }
+        Build(manager);
+        SaveScene(scene, CitySceneBuilder.SceneName);
+        AssetDatabase.SaveAssets();
+        Debug.Log("MechanismStandBuilder: стенд пересобран в " + CitySceneBuilder.SceneName);
+    }
 
     public static void Build(ConstructionManager manager)
     {
         CreateMaterials();
 
-        GameObject root = new GameObject("MechanismStand");
+        GameObject root = new GameObject(RootName);
         root.transform.position = StandPosition;
         Transform t = root.transform;
 
-        // Стенд: плита и четыре домкрата под мостами.
-        Box("StandPlate", t, new Vector3(0f, 0.06f, 0f), new Vector3(1.8f, 0.12f, 4f), standMat, false);
+        // Стенд: плита (на неё можно встать и заехать) и четыре домкрата под мостами (pivot — на плите,
+        // масштаб по Y = высота: MechanismStandMount опускает их, когда машина съезжает).
+        Box("StandPlate", t, new Vector3(0f, PlateTop * 0.5f, 0f), new Vector3(1.8f, PlateTop, 4f), standMat, true);
+        float jackHeight = StandLift + JackTop;   // от плиты до балки моста поднятой машины
+        List<Transform> jacks = new List<Transform>();
         float[] jackZ = { FrontAxleZ, RearAxleZ };
         foreach (float z in jackZ)
         {
-            Box("Jack", t, new Vector3(-0.45f, 0.27f, z), new Vector3(0.12f, 0.3f, 0.12f), steelMat, false);
-            Box("Jack", t, new Vector3(0.45f, 0.27f, z), new Vector3(0.12f, 0.3f, 0.12f), steelMat, false);
+            foreach (float x in new[] { -0.45f, 0.45f })
+            {
+                Transform jack = Empty("Jack", t, new Vector3(x, PlateTop, z)).transform;
+                Box("Post", jack, new Vector3(0f, 0.5f, 0f), new Vector3(0.12f, 1f, 0.12f), steelMat, false);
+                jack.localScale = new Vector3(1f, jackHeight, 1f);
+                jacks.Add(jack);
+            }
         }
-        // Один коллайдер на весь стенд: игрок не проходит сквозь машину и может навести на неё прицел.
-        BoxCollider col = root.AddComponent<BoxCollider>();
-        col.center = new Vector3(0f, 0.75f, 0.1f);
-        col.size = new Vector3(1.7f, 1.5f, 3.95f);
+        Transform anchor = Empty("CarAnchor", t, new Vector3(0f, PlateTop + StandLift, 0f)).transform;
 
-        MechanismModel model = root.AddComponent<MechanismModel>();
-        MechanismVisuals visuals = root.AddComponent<MechanismVisuals>();
+        // Машина: всё, что едет, — внутри Car.
+        GameObject car = Empty("Car", t, anchor.localPosition);
+        Transform c = car.transform;
+        // Коллайдер кузова: игрок не проходит сквозь машину и может навести на неё прицел; его же
+        // MechanismDrive не считает препятствием.
+        BoxCollider col = car.AddComponent<BoxCollider>();
+        col.center = new Vector3(0f, 0.76f, 0.1f);
+        col.size = new Vector3(1.69f, 1.28f, 3.72f);
+        Rigidbody rb = KinematicBody(car);
+        rb.interpolation = RigidbodyInterpolation.Interpolate;
 
-        BuildEngine(t, model, visuals);
-        BuildGearbox(t, visuals);
-        BuildDriveline(t, visuals);
-        Renderer[] panels = BuildBody(t);
+        MechanismModel model = car.AddComponent<MechanismModel>();
+        model.ConfigureChassis(TrackHalf * 2f, FrontAxleZ - RearAxleZ, WheelRadius);
+        MechanismVisuals visuals = car.AddComponent<MechanismVisuals>();
 
-        BodyTransparency transparency = root.AddComponent<BodyTransparency>();
+        Transform engine = BuildEngine(c, model, visuals);
+        Transform gearbox = BuildGearbox(c, visuals);
+        Transform driveline = BuildDriveline(c, visuals);
+        Renderer[] panels = BuildBody(c);
+
+        BodyTransparency transparency = car.AddComponent<BodyTransparency>();
         transparency.SetRenderers(panels);
 
-        MechanismController controller = root.AddComponent<MechanismController>();
-        controller.machineId = "mechanism-1";
-        controller.displayName = "Стенд: полупрозрачная машина";
-        controller.cameraTarget = Empty("CameraTarget", t, new Vector3(0f, 0.8f, 0f)).transform;
-        controller.exitPoint = Empty("ExitPoint", t, new Vector3(0f, 0f, 2.6f)).transform;   // на тротуар, не на дорогу
-        controller.Configure(model, transparency);
+        MechanismDrive drive = car.AddComponent<MechanismDrive>();
+        drive.Configure(model);
+        MechanismStandMount mount = car.AddComponent<MechanismStandMount>();
+        mount.Configure(drive, anchor, jacks.ToArray(), StandLift, jackHeight);
 
-        MachineSeat seat = root.AddComponent<MachineSeat>();
+        MechanismController controller = car.AddComponent<MechanismController>();
+        controller.machineId = "mechanism-1";
+        controller.displayName = "Полупрозрачная машина";
+        controller.cameraTarget = Empty("CameraTarget", c, new Vector3(0f, 0.8f, 0f)).transform;
+        controller.exitPoint = Empty("ExitPoint", c, new Vector3(0f, 0f, 2.6f)).transform;   // на стенде — на тротуар, не на дорогу
+        controller.Configure(model, transparency, drive, mount);
+
+        MachineSeat seat = car.AddComponent<MachineSeat>();
         seat.machine = controller;
         seat.manager = manager;
-        seat.highlightRenderers = new[] { t.Find("StandPlate").GetComponent<Renderer>() };
+        List<Renderer> tires = new List<Renderer>();
+        foreach (Renderer r in car.GetComponentsInChildren<Renderer>())
+        {
+            if (r.name == "Tire") tires.Add(r);
+        }
+        seat.highlightRenderers = tires.ToArray();
+        SetLayer(car, PhysicsLayers.Machine);
+
+        CheckBounds(c, new[] { engine, gearbox, driveline });
     }
 
     private static void CreateMaterials()
@@ -98,16 +169,26 @@ public static class MechanismStandBuilder
         standMat = Mat("MechStand", C(70, 75, 80));
         steelMat = Mat("MechSteel", C(150, 150, 155));
         sparkMat = Glow("MechSpark", C(255, 255, 160), new Color(2f, 2f, 0.6f));
+        plugMat = Mat("MechPlug", C(240, 240, 235));          // изолятор свечи — белый
     }
 
     // ---------- Двигатель ----------
 
-    private static void BuildEngine(Transform t, MechanismModel model, MechanismVisuals visuals)
+    // Высоты от оси коленвала (вверх — ВМТ): блок −0.10…0.29, головка 0.29…0.38, клапанная крышка 0.38…0.45.
+    // Поршень в ВМТ: палец на r + l = 0.21, верх поршня 0.28 — под головкой. Клапаны и свеча — в головке,
+    // распредвал — под крышкой. Так весь двигатель лежит под капотом с запасом (см. CheckBounds).
+    private const float HeadBottom = 0.29f, HeadTop = 0.38f, CoverTop = 0.45f;
+    private const float CamY = 0.40f, ValveY = 0.33f, ValveStem = 0.07f;
+    private const float PlugX = 0.055f, SparkY = 0.30f;
+
+    private static Transform BuildEngine(Transform t, MechanismModel model, MechanismVisuals visuals)
     {
         Transform engine = Empty("Engine", t, new Vector3(0f, CrankY, 0f)).transform;
-        float r = 0.06f;   // = MechanismModel.crankRadius по умолчанию
+        float r = CrankRadius;
 
-        Box("Block", engine, new Vector3(0f, 0.18f, 0.85f), new Vector3(0.3f, 0.56f, 0.86f), housingMat, false);
+        Box("Block", engine, new Vector3(0f, (HeadBottom - 0.10f) * 0.5f, 0.85f), new Vector3(0.3f, HeadBottom + 0.10f, 0.86f), housingMat, false);
+        Box("CylinderHead", engine, new Vector3(0f, (HeadBottom + HeadTop) * 0.5f, 0.85f), new Vector3(0.3f, HeadTop - HeadBottom, 0.86f), housingMat, false);
+        Box("ValveCover", engine, new Vector3(0f, (HeadTop + CoverTop) * 0.5f, 0.85f), new Vector3(0.26f, CoverTop - HeadTop, 0.8f), housingMat, false);
 
         // Коленвал: коренная шейка, маховик, на каждый цилиндр — щека и шатунная шейка под углом −смещение цикла.
         Transform crank = Empty("Crankshaft", engine, Vector3.zero).transform;
@@ -124,23 +205,29 @@ public static class MechanismStandBuilder
             web.transform.localRotation = Quaternion.Euler(0f, 0f, -beta * Mathf.Rad2Deg);
         }
 
-        // Поршни, шатуны (кубы, MechanismVisuals ставит их от шейки к пальцу), искры, клапаны.
+        // Поршни (поставлены в ВМТ — самое высокое положение), шатуны (MechanismVisuals ставит их от шейки
+        // к пальцу), свечи с искрой, клапаны.
+        float pistonTdc = r + RodLength + 0.03f;   // центр поршня в ВМТ (палец + pistonPinOffset)
         Transform[] pistons = new Transform[4], rods = new Transform[4], intake = new Transform[4], exhaust = new Transform[4];
         Renderer[] sparks = new Renderer[4];
         for (int i = 0; i < 4; i++)
         {
             float z = CylinderZ[i];
-            pistons[i] = Axis("Piston_" + (i + 1), engine, new Vector3(0f, 0.27f, z), 0.13f, 0.08f, pistonMat, true).transform;
-            rods[i] = Box("Rod_" + (i + 1), engine, new Vector3(0f, 0.12f, z), new Vector3(0.025f, 0.18f, 0.025f), rodMat, false).transform;
-            GameObject spark = Sph("Spark_" + (i + 1), engine, new Vector3(0f, 0.37f, z), 0.05f, sparkMat, false);
+            pistons[i] = Axis("Piston_" + (i + 1), engine, new Vector3(0f, pistonTdc, z), 0.13f, 0.08f, pistonMat, true).transform;
+            rods[i] = Box("Rod_" + (i + 1), engine, new Vector3(0f, 0.12f, z), new Vector3(0.025f, 0.15f, 0.025f), rodMat, false).transform;
+            // Свеча: металлический корпус в головке (электрод — у камеры сгорания), белый изолятор под крышкой.
+            Transform plug = Empty("SparkPlug_" + (i + 1), engine, new Vector3(PlugX, 0f, z)).transform;
+            Cyl("Body", plug, new Vector3(0f, SparkY + 0.025f, 0f), 0.022f, 0.05f, steelMat, ColNone);
+            Cyl("Insulator", plug, new Vector3(0f, SparkY + 0.075f, 0f), 0.014f, 0.05f, plugMat, ColNone);
+            GameObject spark = Sph("Spark_" + (i + 1), engine, new Vector3(PlugX, SparkY, z), 0.035f, sparkMat, false);
             sparks[i] = spark.GetComponent<Renderer>();
             sparks[i].enabled = false;
-            intake[i] = Valve("IntakeValve_" + (i + 1), engine, new Vector3(0f, 0.395f, z - 0.04f));
-            exhaust[i] = Valve("ExhaustValve_" + (i + 1), engine, new Vector3(0f, 0.395f, z + 0.04f));
+            intake[i] = Valve("IntakeValve_" + (i + 1), engine, new Vector3(0f, ValveY, z - 0.04f));
+            exhaust[i] = Valve("ExhaustValve_" + (i + 1), engine, new Vector3(0f, ValveY, z + 0.04f));
         }
 
         // Распредвал (φ/2): кулачки направлены так, что при середине открытия клапана смотрят вниз (на клапан).
-        Transform cam = Empty("Camshaft", engine, new Vector3(0f, 0.47f, 0f)).transform;
+        Transform cam = Empty("Camshaft", engine, new Vector3(0f, CamY, 0f)).transform;
         Axis("CamShaft", cam, new Vector3(0f, 0f, 0.85f), 0.03f, 0.8f, valveMat);
         for (int i = 0; i < 4; i++)
         {
@@ -149,6 +236,7 @@ public static class MechanismStandBuilder
         }
 
         visuals.Configure(model, crank, cam, pistons, rods, intake, exhaust, sparks, (float[])CylinderZ.Clone());
+        return engine;
     }
 
     // Угол кулачка на распредвале: он смотрит вниз (180° от +Y), когда угол цикла цилиндра = center.
@@ -169,17 +257,18 @@ public static class MechanismStandBuilder
     private static Transform Valve(string name, Transform engine, Vector3 position)
     {
         Transform valve = Empty(name, engine, position).transform;
-        Cyl("Stem", valve, Vector3.zero, 0.012f, 0.1f, valveMat, ColNone);
-        Cyl("Head", valve, new Vector3(0f, -0.05f, 0f), 0.035f, 0.008f, valveMat, ColNone);
+        Cyl("Stem", valve, Vector3.zero, 0.012f, ValveStem, valveMat, ColNone);
+        Cyl("Head", valve, new Vector3(0f, -ValveStem * 0.5f, 0f), 0.035f, 0.008f, valveMat, ColNone);
         return valve;
     }
 
     // ---------- Коробка передач ----------
 
-    private static void BuildGearbox(Transform t, MechanismVisuals visuals)
+    private static Transform BuildGearbox(Transform t, MechanismVisuals visuals)
     {
         Transform box = Empty("Gearbox", t, Vector3.zero).transform;
-        Box("Housing", box, new Vector3(0f, CrankY - GearCenters * 0.5f, 0f), new Vector3(0.32f, 0.36f, 0.56f), housingMat, false);
+        // Картер: от оси первичного вала +0.09 до −0.22 (под ведомой шестернёй 1-й передачи).
+        Box("Housing", box, new Vector3(0f, CrankY - 0.065f, 0f), new Vector3(0.32f, 0.31f, 0.56f), housingMat, false);
 
         // Первичный вал соосен коленвалу, выходной — ниже на межосевое расстояние; он же переходит в кардан.
         Transform input = Empty("InputShaft", box, new Vector3(0f, CrankY, 0f)).transform;
@@ -200,6 +289,7 @@ public static class MechanismStandBuilder
             outRenderers[i] = Gear("Gear", outGears[i], Vector3.zero, r2, gearIdle);
         }
         visuals.ConfigureGearbox(input, output, outGears, inRenderers, outRenderers, gearActive, gearIdle);
+        return box;
     }
 
     // Шестерня с осью Z (дочерний объект повёрнут: ось меша Y → Z).
@@ -223,7 +313,7 @@ public static class MechanismStandBuilder
 
     // ---------- Кардан, дифференциал, колёса ----------
 
-    private static void BuildDriveline(Transform t, MechanismVisuals visuals)
+    private static Transform BuildDriveline(Transform t, MechanismVisuals visuals)
     {
         Transform line = Empty("Driveline", t, Vector3.zero).transform;
 
@@ -243,7 +333,7 @@ public static class MechanismStandBuilder
 
         // Корпус дифференциала (ось X): ведомая шестерня ГП, рамка, крестовина и 4 сателлита.
         Transform carrier = Empty("DiffCarrier", line, new Vector3(0f, WheelY, RearAxleZ)).transform;
-        GearAlong("RingGear", carrier, new Vector3(0.07f, 0f, 0f), Quaternion.Euler(0f, 0f, 90f), 0.135f, 0.02f, diffMat);
+        GearAlong("RingGear", carrier, new Vector3(0.07f, 0f, 0f), Quaternion.Euler(0f, 0f, 90f), 0.12f, 0.02f, diffMat);
         for (int k = 0; k < 4; k++)
         {
             float a = (45f + k * 90f) * Mathf.Deg2Rad;
@@ -279,6 +369,7 @@ public static class MechanismStandBuilder
         Wheel(frSpin, Vector3.zero);
 
         visuals.ConfigureDriveline(cardan, carrier, spiders, left, right, flSteer, frSteer, flSpin, frSpin);
+        return line;
     }
 
     private static Transform HalfShaft(Transform line, string name, float side)
@@ -329,32 +420,181 @@ public static class MechanismStandBuilder
             panels.Add(go.GetComponent<Renderer>());
         };
 
-        panel("SideLeft", new Vector3(-0.83f, 0.78f, 0.1f), new Vector3(0.03f, 0.42f, 3.7f), 0f);
-        panel("SideRight", new Vector3(0.83f, 0.78f, 0.1f), new Vector3(0.03f, 0.42f, 3.7f), 0f);
-        panel("Hood", new Vector3(0f, 1.0f, 1.3f), new Vector3(1.69f, 0.03f, 1.3f), 0f);
-        panel("FrontPanel", new Vector3(0f, 0.78f, 1.95f), new Vector3(1.69f, 0.45f, 0.03f), 0f);
-        panel("RearPanel", new Vector3(0f, 0.78f, -1.75f), new Vector3(1.69f, 0.45f, 0.03f), 0f);
-        panel("TrunkLid", new Vector3(0f, 1.0f, -1.4f), new Vector3(1.69f, 0.03f, 0.7f), 0f);
-        panel("Roof", new Vector3(0f, 1.45f, -0.35f), new Vector3(1.5f, 0.03f, 1.2f), 0f);
-        panel("FenderFL", new Vector3(-0.72f, 0.82f, FrontAxleZ), new Vector3(0.24f, 0.04f, 0.8f), 0f);
-        panel("FenderFR", new Vector3(0.72f, 0.82f, FrontAxleZ), new Vector3(0.24f, 0.04f, 0.8f), 0f);
-        panel("FenderRL", new Vector3(-0.72f, 0.82f, RearAxleZ), new Vector3(0.24f, 0.04f, 0.8f), 0f);
-        panel("FenderRR", new Vector3(0.72f, 0.82f, RearAxleZ), new Vector3(0.24f, 0.04f, 0.8f), 0f);
+        // Высоты — от земли; капот и крышка багажника — HoodY, днище — под двигателем и мостами (между колёсами).
+        float h = HoodY;
+        panel("SideLeft", new Vector3(-0.83f, h - 0.22f, 0.1f), new Vector3(0.03f, 0.42f, 3.7f), 0f);
+        panel("SideRight", new Vector3(0.83f, h - 0.22f, 0.1f), new Vector3(0.03f, 0.42f, 3.7f), 0f);
+        panel("Hood", new Vector3(0f, h, 1.3f), new Vector3(1.69f, 0.03f, 1.3f), 0f);
+        panel("FrontPanel", new Vector3(0f, h - 0.22f, 1.95f), new Vector3(1.69f, 0.45f, 0.03f), 0f);
+        panel("RearPanel", new Vector3(0f, h - 0.22f, -1.75f), new Vector3(1.69f, 0.45f, 0.03f), 0f);
+        panel("TrunkLid", new Vector3(0f, h, -1.4f), new Vector3(1.69f, 0.03f, 0.7f), 0f);
+        panel("Roof", new Vector3(0f, h + 0.45f, -0.35f), new Vector3(1.5f, 0.03f, 1.2f), 0f);
+        panel("Floor", new Vector3(0f, FloorTop - 0.015f, 0.1f), new Vector3(0.84f, 0.03f, 3.6f), 0f);
+        panel("FenderFL", new Vector3(-0.72f, h - 0.18f, FrontAxleZ), new Vector3(0.24f, 0.04f, 0.8f), 0f);
+        panel("FenderFR", new Vector3(0.72f, h - 0.18f, FrontAxleZ), new Vector3(0.24f, 0.04f, 0.8f), 0f);
+        panel("FenderRL", new Vector3(-0.72f, h - 0.18f, RearAxleZ), new Vector3(0.24f, 0.04f, 0.8f), 0f);
+        panel("FenderRR", new Vector3(0.72f, h - 0.18f, RearAxleZ), new Vector3(0.24f, 0.04f, 0.8f), 0f);
         float[] pillarX = { -0.73f, 0.73f };
         foreach (float x in pillarX)
         {
-            panel("PillarA", new Vector3(x, 1.225f, 0.45f), new Vector3(0.04f, 0.6f, 0.04f), -41.6f);
-            panel("PillarC", new Vector3(x, 1.225f, -1.0f), new Vector3(0.04f, 0.46f, 0.04f), 12.5f);
+            panel("PillarA", new Vector3(x, h + 0.225f, 0.45f), new Vector3(0.04f, 0.6f, 0.04f), -41.6f);
+            panel("PillarC", new Vector3(x, h + 0.225f, -1.0f), new Vector3(0.04f, 0.46f, 0.04f), 12.5f);
         }
 
         // Стёкла: лобовое (от капота к крыше), заднее и боковые.
-        GameObject windshield = Box("Windshield", body, new Vector3(0f, 1.225f, 0.45f), new Vector3(1.44f, 0.6f, 0.02f), glass, false);
+        GameObject windshield = Box("Windshield", body, new Vector3(0f, h + 0.225f, 0.45f), new Vector3(1.44f, 0.6f, 0.02f), glass, false);
         windshield.transform.localRotation = Quaternion.Euler(-41.6f, 0f, 0f);
-        GameObject rear = Box("RearWindow", body, new Vector3(0f, 1.225f, -1.0f), new Vector3(1.44f, 0.46f, 0.02f), glass, false);
+        GameObject rear = Box("RearWindow", body, new Vector3(0f, h + 0.225f, -1.0f), new Vector3(1.44f, 0.46f, 0.02f), glass, false);
         rear.transform.localRotation = Quaternion.Euler(12.5f, 0f, 0f);
-        Box("SideWindowLeft", body, new Vector3(-0.78f, 1.225f, -0.35f), new Vector3(0.02f, 0.42f, 1.15f), glass, false);
-        Box("SideWindowRight", body, new Vector3(0.78f, 1.225f, -0.35f), new Vector3(0.02f, 0.42f, 1.15f), glass, false);
+        Box("SideWindowLeft", body, new Vector3(-0.78f, h + 0.225f, -0.35f), new Vector3(0.02f, 0.42f, 1.15f), glass, false);
+        Box("SideWindowRight", body, new Vector3(0.78f, h + 0.225f, -0.35f), new Vector3(0.02f, 0.42f, 1.15f), glass, false);
         NoShadows(body.gameObject);
         return panels.ToArray();
+    }
+
+    // ---------- Проверка габаритов ----------
+
+    // Габарит всех внутренних деталей (двигатель, коробка, трансмиссия без колёс) в координатах машины.
+    // Вращающиеся узлы учитываются «заметённым» цилиндром вокруг своей оси (кулачки, шейки, сателлиты в любом
+    // положении), поршни стоят в ВМТ, клапаны закрыты — это их верхние положения. Запас до кузова ≥ BodyMargin.
+    private static void CheckBounds(Transform car, Transform[] groups)
+    {
+        Dictionary<Transform, Vector3> sweeps = new Dictionary<Transform, Vector3>();
+        foreach (Transform g in groups)
+        {
+            foreach (Transform x in g.GetComponentsInChildren<Transform>(true))
+            {
+                if (x.name == "Crankshaft" || x.name == "Camshaft" || x.name == "InputShaft" || x.name == "OutputShaft" ||
+                    x.name == "Cardan" || x.name.StartsWith("OutputGear_")) sweeps[x] = Vector3.forward;
+                else if (x.name == "DiffCarrier" || x.name.StartsWith("HalfShaft")) sweeps[x] = Vector3.right;
+            }
+        }
+
+        Bounds all = new Bounds();
+        bool any = false;
+        string topName = "", bottomName = "";
+        float top = float.MinValue, bottom = float.MaxValue;
+        foreach (Transform g in groups)
+        {
+            foreach (Renderer r in g.GetComponentsInChildren<Renderer>(true))
+            {
+                if (UnderWheel(r.transform)) continue;
+                Bounds b = PartBounds(r, car, sweeps);
+                if (!any) { all = b; any = true; } else all.Encapsulate(b);
+                if (b.max.y > top) { top = b.max.y; topName = Path(r.transform, car); }
+                if (b.min.y < bottom) { bottom = b.min.y; bottomName = Path(r.transform, car); }
+            }
+        }
+
+        float hoodBottom = HoodY - 0.015f;
+        float topGap = hoodBottom - all.max.y;
+        float bottomGap = all.min.y - FloorTop;
+        float sideGap = SideInnerX - Mathf.Max(-all.min.x, all.max.x);
+        float frontGap = FrontInnerZ - all.max.z;
+        float rearGap = all.min.z - RearInnerZ;
+        string report = "MechanismStandBuilder: габариты внутренних деталей (от земли под машиной, м):\n" +
+            "  верх внутренних деталей = " + top.ToString("0.000") + " (" + topName + "), низ капота = " + hoodBottom.ToString("0.000") +
+            ", запас сверху = " + topGap.ToString("0.000") + "\n" +
+            "  низ = " + bottom.ToString("0.000") + " (" + bottomName + "), верх днища = " + FloorTop.ToString("0.000") +
+            ", запас снизу = " + bottomGap.ToString("0.000") + "\n" +
+            "  бока: x = " + all.min.x.ToString("0.000") + "…" + all.max.x.ToString("0.000") + ", боковины ±" + SideInnerX.ToString("0.000") +
+            ", запас = " + sideGap.ToString("0.000") + "\n" +
+            "  перед/зад: z = " + all.min.z.ToString("0.000") + "…" + all.max.z.ToString("0.000") + ", запас спереди = " +
+            frontGap.ToString("0.000") + ", сзади = " + rearGap.ToString("0.000");
+        float worst = Mathf.Min(Mathf.Min(topGap, bottomGap), Mathf.Min(sideGap, Mathf.Min(frontGap, rearGap)));
+        if (worst < BodyMargin - 0.0005f) Debug.LogError(report + "\n  ЗАПАС МЕНЬШЕ " + BodyMargin + " м!");
+        else Debug.Log(report + "\n  всё внутри кузова, запас ≥ " + BodyMargin + " м");
+    }
+
+    private static bool UnderWheel(Transform x)
+    {
+        for (; x != null; x = x.parent)
+        {
+            if (x.name == "Wheel") return true;
+        }
+        return false;
+    }
+
+    private static string Path(Transform x, Transform car)
+    {
+        string p = x.name;
+        for (Transform y = x.parent; y != null && y != car; y = y.parent) p = y.name + "/" + p;
+        return p;
+    }
+
+    // Локальный габарит детали (меш шестерни строится только в игре — берём его размеры из GearVisual).
+    private static Bounds LocalBounds(Renderer r)
+    {
+        GearVisual gear = r.GetComponent<GearVisual>();
+        if (gear != null) return new Bounds(Vector3.zero, new Vector3(2f * gear.OuterRadius, gear.Thickness, 2f * gear.OuterRadius));
+        MeshFilter mf = r.GetComponent<MeshFilter>();
+        return mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds : new Bounds(Vector3.zero, Vector3.zero);
+    }
+
+    private static Bounds PartBounds(Renderer r, Transform car, Dictionary<Transform, Vector3> sweeps)
+    {
+        Bounds local = LocalBounds(r);
+        Transform pivot = null;
+        for (Transform x = r.transform; x != null && x != car; x = x.parent)
+        {
+            if (sweeps.ContainsKey(x)) { pivot = x; break; }   // ближайший вращающийся предок
+        }
+
+        List<Vector3> points = new List<Vector3>();
+        foreach (Vector3 p in SamplePoints(r, local)) points.Add(r.transform.TransformPoint(p));
+        if (pivot != null)
+        {
+            // Заметаем вокруг оси pivot: радиус — наибольшее удаление углов от оси, вдоль оси — как есть.
+            Vector3 axis = sweeps[pivot];
+            float radius = 0f, amin = float.MaxValue, amax = float.MinValue;
+            foreach (Vector3 w in points)
+            {
+                Vector3 p = pivot.InverseTransformPoint(w);
+                float a = Vector3.Dot(p, axis);
+                radius = Mathf.Max(radius, (p - axis * a).magnitude);
+                amin = Mathf.Min(amin, a);
+                amax = Mathf.Max(amax, a);
+            }
+            Vector3 size = Vector3.one * (2f * radius);
+            Vector3 center = Vector3.zero;
+            if (axis == Vector3.forward) { size.z = amax - amin; center.z = (amax + amin) * 0.5f; }
+            else { size.x = amax - amin; center.x = (amax + amin) * 0.5f; }
+            points.Clear();
+            foreach (Vector3 corner in Corners(new Bounds(center, size))) points.Add(pivot.TransformPoint(corner));
+        }
+
+        Bounds result = new Bounds(car.InverseTransformPoint(points[0]), Vector3.zero);
+        foreach (Vector3 w in points) result.Encapsulate(car.InverseTransformPoint(w));
+        return result;
+    }
+
+    // Точки контура детали: у круглых (цилиндр, шестерня; ось — локальная Y) — две окружности торцов,
+    // чтобы заметание вокруг оси не завышало радиус; у остальных — углы габарита.
+    private static IEnumerable<Vector3> SamplePoints(Renderer r, Bounds local)
+    {
+        GearVisual gear = r.GetComponent<GearVisual>();
+        MeshFilter mf = r.GetComponent<MeshFilter>();
+        bool round = gear != null || (mf != null && mf.sharedMesh != null && mf.sharedMesh.name == "Cylinder");
+        if (!round)
+        {
+            foreach (Vector3 c in Corners(local)) yield return c;
+            yield break;
+        }
+        float radius = local.extents.x, half = local.extents.y;
+        for (int k = 0; k < 64; k++)
+        {
+            float a = k * Mathf.PI * 2f / 64f;
+            Vector3 rim = new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius) + new Vector3(local.center.x, 0f, local.center.z);
+            yield return rim + Vector3.up * (local.center.y + half);
+            yield return rim + Vector3.up * (local.center.y - half);
+        }
+    }
+
+    private static IEnumerable<Vector3> Corners(Bounds b)
+    {
+        for (int i = 0; i < 8; i++)
+        {
+            yield return b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f));
+        }
     }
 }
