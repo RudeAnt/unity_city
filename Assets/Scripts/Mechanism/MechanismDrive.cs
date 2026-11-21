@@ -9,10 +9,15 @@ using UnityEngine;
 // Перед шагом — BoxCast по габариту кузова (низ габарита поднят на высоту бордюра): упёрлись — стоп.
 // Высота и наклон — по Raycast вниз под четырьмя колёсами (Terrain, тротуар, стенд), плавно;
 // на Terrain площадки высота берётся без колеи (DeformableTerrain.SampleGround).
+// Физическое вождение (по умолчанию): езду ведёт MechanismVehiclePhysics (WheelCollider, настоящие
+// столкновения), этот компонент только включает её и отдаёт скорость. Кинематика выше — запасной режим
+// useKinematicFallback (клавиша K у контроллера): BoxCast-стопы и посадка по лучам работают только в нём.
 [RequireComponent(typeof(Rigidbody))]
 public class MechanismDrive : MonoBehaviour
 {
     [SerializeField] private MechanismModel model;
+    [SerializeField] private MechanismVehiclePhysics physics;
+    [SerializeField] private bool useKinematicFallback = false;   // true — прежнее кинематическое вождение
 
     [Header("Скорость")]
     [SerializeField] private float maxSpeedKmh = 60f;      // предел скорости вперёд
@@ -38,18 +43,30 @@ public class MechanismDrive : MonoBehaviour
     private float speedScale = 1f;
     private readonly HashSet<Collider> startOverlaps = new HashSet<Collider>();
 
-    public float Speed { get; private set; }        // м/с, «−» — назад
-    public float LeftSpeed { get; private set; }    // vЛ, м/с
-    public float RightSpeed { get; private set; }   // vП, м/с
-    public float YawRate { get; private set; }      // ψ', °/с (против часовой стрелки сверху — «+»)
+    private float kinSpeed, kinLeft, kinRight, kinYaw;   // значения кинематического режима
+    private bool PhysicsActive { get { return physics != null && physics.Active; } }
+    public float Speed { get { return PhysicsActive ? physics.Speed : kinSpeed; } private set { kinSpeed = value; } }   // м/с, «−» — назад
+    public float LeftSpeed { get { return PhysicsActive && model != null ? model.wheelOmegaLeft * model.WheelRadius : kinLeft; } private set { kinLeft = value; } }   // vЛ, м/с
+    public float RightSpeed { get { return PhysicsActive && model != null ? model.wheelOmegaRight * model.WheelRadius : kinRight; } private set { kinRight = value; } }
+    public float YawRate { get { return PhysicsActive ? physics.YawRate : kinYaw; } private set { kinYaw = value; } }   // ψ', °/с (против часовой сверху — «+»)
+    public bool KinematicFallback { get { return useKinematicFallback || physics == null; } }
+    public MechanismVehiclePhysics VehiclePhysics { get { return physics; } }
     public bool Blocked { get; private set; }
     public bool IsDriving { get { return driving; } }
     public float MaxSpeed { get { return maxSpeedKmh / 3.6f; } }
-    public float SpeedScale { get { return speedScale; } }
+    public float SpeedScale { get { return PhysicsActive ? 1f : speedScale; } }
 
-    public void Configure(MechanismModel m)
+    public void Configure(MechanismModel m, MechanismVehiclePhysics p)
     {
         model = m;
+        physics = p;
+    }
+
+    // Клавиша K: переключить физика ↔ кинематика на лету (если машина уже едет — сразу).
+    public void SetKinematicFallback(bool on)
+    {
+        useKinematicFallback = on;
+        if (driving) SetDriving(true);
     }
 
     private void Awake()
@@ -71,6 +88,12 @@ public class MechanismDrive : MonoBehaviour
     public void SetDriving(bool on)
     {
         driving = on;
+        bool usePhysics = on && !KinematicFallback;
+        if (physics != null && (usePhysics || physics.Active))
+        {
+            if (usePhysics && !physics.Active && model != null) model.useSlowMotion = false;   // колёса крутятся как на самом деле
+            physics.SetActive(usePhysics);
+        }
         if (!on) return;
         yaw = body.rotation.eulerAngles.y;
         groundUp = body.rotation * Vector3.up;
@@ -82,6 +105,11 @@ public class MechanismDrive : MonoBehaviour
         body.position = position;
         body.rotation = rotation;
         transform.SetPositionAndRotation(position, rotation);
+        if (!body.isKinematic)
+        {
+            body.velocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+        }
         yaw = rotation.eulerAngles.y;
         groundUp = rotation * Vector3.up;
     }
@@ -89,6 +117,11 @@ public class MechanismDrive : MonoBehaviour
     private void FixedUpdate()
     {
         if (model == null) return;
+        if (PhysicsActive)
+        {
+            Blocked = false;   // столкновения — настоящие, через физику
+            return;
+        }
 
         // Скорости колёс → скорость машины и рыскание (дифференциал уже развёл ωЛ и ωП по рулю).
         float R = model.WheelRadius * speedScale;

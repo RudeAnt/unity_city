@@ -172,8 +172,26 @@ public static class MechanismStandBuilder
         BodyTransparency transparency = car.AddComponent<BodyTransparency>();
         transparency.SetRenderers(panels);
 
+        // Физическое вождение: четыре WheelCollider в центрах колёс (ПЛ, ПП, ЗЛ, ЗП), слой Wheel (как у самосвала).
+        Vector3[] wheelCenters =
+        {
+            new Vector3(-TrackHalf, WheelY, FrontAxleZ), new Vector3(TrackHalf, WheelY, FrontAxleZ),
+            new Vector3(-TrackHalf, WheelY, RearAxleZ), new Vector3(TrackHalf, WheelY, RearAxleZ),
+        };
+        string[] wheelNames = { "WheelCollider_FL", "WheelCollider_FR", "WheelCollider_RL", "WheelCollider_RR" };
+        WheelCollider[] wheelColliders = new WheelCollider[4];
+        Transform wheelRoot = Empty("PhysicsWheels", c, Vector3.zero).transform;
+        for (int i = 0; i < 4; i++)
+        {
+            GameObject w = Empty(wheelNames[i], wheelRoot, wheelCenters[i]);
+            wheelColliders[i] = w.AddComponent<WheelCollider>();
+            wheelColliders[i].radius = WheelRadius;
+        }
+        MechanismVehiclePhysics vehicle = car.AddComponent<MechanismVehiclePhysics>();
+        vehicle.Configure(model, wheelColliders, wheelCenters);
+
         MechanismDrive drive = car.AddComponent<MechanismDrive>();
-        drive.Configure(model);
+        drive.Configure(model, vehicle);
         MechanismStandMount mount = car.AddComponent<MechanismStandMount>();
         mount.Configure(drive, anchor, jacks.ToArray(), StandLift, jackHeight);
 
@@ -194,13 +212,17 @@ public static class MechanismStandBuilder
         }
         seat.highlightRenderers = tires.ToArray();
         SetLayer(car, PhysicsLayers.Machine);
+        SetLayer(wheelRoot.gameObject, PhysicsLayers.Wheel);
 
-        // Колея на Terrain площадки (если машина заехала туда): четыре колеса, шина 0.2 м.
-        car.AddComponent<TrackMarker>().Configure(new[]
+        // Колея на Terrain площадки (если машина заехала туда): четыре колеса, шина 0.2 м. В физике — по
+        // WheelHit колёс (шире и темнее при проскальзывании), в кинематике — по точкам под колёсами.
+        TrackMarker marker = car.AddComponent<TrackMarker>();
+        marker.Configure(new[]
         {
             new Vector3(-TrackHalf, 0f, FrontAxleZ), new Vector3(TrackHalf, 0f, FrontAxleZ),
             new Vector3(-TrackHalf, 0f, RearAxleZ), new Vector3(TrackHalf, 0f, RearAxleZ),
-        }, null, 0.2f);
+        }, wheelColliders, 0.2f);
+        car.AddComponent<MechanismWheelEffects>().Configure(vehicle, marker);
 
         CheckBounds(c, new[] { engine, cooling, gearbox, driveline, steering, cabin, suspension }, chassis);
         ReportRenderers(c);

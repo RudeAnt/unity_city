@@ -5,7 +5,9 @@ using UnityEngine;
 // Клавиши читаются только пока игрок в машине (KeyHeld/KeyAxis из MachineBase и проверка isControlled),
 // поэтому не мешают другой технике: W — педаль газа, S — тормоза, Left Ctrl — педаль сцепления, Space — ручник
 // (вкл/выкл), A/D — руль, PageUp/R и PageDown/F — рычаг КПП на передачу вверх/вниз, N — нейтраль, X — задний ход,
-// B — заехать на стенд, T — прозрачность, M — замедленный показ. E (выход), F1–F3, Tab, C, Esc не заняты.
+// B — заехать на стенд, T — прозрачность, M — замедленный показ, L — блокировка дифференциала, K — физика ↔
+// кинематика (запасной режим), Backspace — поставить машину на колёса. E (выход), F1–F3, Tab, C, Esc не заняты.
+// Руль на скорости ограничивается: к 100 км/ч — до steerAt100 от полного угла (≈9° на колёсах).
 // Контроллер только выставляет входы модели (педали, руль, рычаг): шаг модели и показ — в MechanismModel.Update,
 // поэтому у контроллера более ранний порядок выполнения. Включённая передача снимает машину с домкратов
 // (MechanismStandMount), дальше она едет по ωЛ/ωП модели (MechanismDrive). Не управляют — нейтраль и ручник.
@@ -26,6 +28,10 @@ public class MechanismController : MachineBase
     [SerializeField] private KeyCode standKey = KeyCode.B;
     [SerializeField] private KeyCode clutchKey = KeyCode.LeftControl;
     [SerializeField] private KeyCode handbrakeKey = KeyCode.Space;
+    [SerializeField] private KeyCode diffLockKey = KeyCode.L;
+    [SerializeField] private KeyCode fallbackKey = KeyCode.K;
+    [SerializeField] private KeyCode resetKey = KeyCode.Backspace;
+    [SerializeField] private float steerAt100 = 0.3f;        // физика: доля руля на 100 км/ч (≈9° на колёсах)
 
     private bool wasControlled;
     private float savedDistance;
@@ -54,6 +60,8 @@ public class MechanismController : MachineBase
                    reverseKey + " — задний ход вкл/выкл (почти на месте)\n" +
                    "передача на стенде — съезд с домкратов\n" +
                    standKey + " — заехать на стенд (рядом с постаментом)\n" +
+                   diffLockKey + " — блокировка дифференциала, " + fallbackKey + " — физика / кинематика\n" +
+                   resetKey + " — поставить на колёса (1 м над землёй, курс тот же)\n" +
                    "T — прозрачность кузова вкл/выкл\n" +
                    "M — замедленный показ вкл/выкл";
         }
@@ -108,12 +116,31 @@ public class MechanismController : MachineBase
         {
             if (drive == null) return "";
             string mode = mount == null ? "" : ModeName(mount.Current);
-            string text = "v = " + (drive.Speed * 3.6f).ToString("0") + " км/ч   vЛ = " + drive.LeftSpeed.ToString("0.0") +
+            string text = "режим: " + ModeText + "   дифференциал: " + (model.diffLocked ? "заблокирован" : "открытый") + "\n" +
+                          SlipText +
+                          "v = " + (drive.Speed * 3.6f).ToString("0") + " км/ч   vЛ = " + drive.LeftSpeed.ToString("0.0") +
                           ", vП = " + drive.RightSpeed.ToString("0.0") + " м/с (k = " + drive.SpeedScale.ToString("0.00") + ")\n" +
                           "ψ' = (vП − vЛ) / B = " + drive.YawRate.ToString("0.0") + " °/с   " + mode +
                           (drive.Blocked ? "   ПРЕПЯТСТВИЕ" : "") + "\n";
             if (Time.time < messageUntil) text += message + "\n";
             return text;
+        }
+    }
+
+    private string ModeText
+    {
+        get { return drive == null || drive.KinematicFallback ? "кинематика (" + fallbackKey + ")" : "физика (" + fallbackKey + ")"; }
+    }
+
+    // Боковое (и продольное) проскальзывание шин спереди и сзади — из WheelHit (только в физике).
+    private string SlipText
+    {
+        get
+        {
+            MechanismVehiclePhysics p = drive != null ? drive.VehiclePhysics : null;
+            if (p == null || !p.Active) return "";
+            return "скольжение шин: перед " + p.FrontSlide.ToString("0.00") + ", зад " + p.RearSlide.ToString("0.00") +
+                   "   угол скольжения кузова " + p.SlipAngle.ToString("0") + "°\n";
         }
     }
 
@@ -157,6 +184,16 @@ public class MechanismController : MachineBase
             if (Input.GetKeyDown(KeyCode.T) && body != null) body.Toggle();
             if (Input.GetKeyDown(KeyCode.M)) model.useSlowMotion = !model.useSlowMotion;
             if (Input.GetKeyDown(reverseKey)) ToggleReverse();
+            if (Input.GetKeyDown(diffLockKey)) model.diffLocked = !model.diffLocked;
+            if (Input.GetKeyDown(fallbackKey) && drive != null)
+            {
+                drive.SetKinematicFallback(!drive.KinematicFallback);
+                Say("вождение: " + ModeText);
+            }
+            if (Input.GetKeyDown(resetKey) && drive != null && drive.VehiclePhysics != null && drive.VehiclePhysics.Active)
+            {
+                drive.VehiclePhysics.ResetUpright();
+            }
             if (Input.GetKeyDown(standKey) && mount != null)
             {
                 string reason;
@@ -172,8 +209,16 @@ public class MechanismController : MachineBase
         model.brakeInput = KeyHeld(KeyCode.S) ? 1f : 0f;
         model.clutchInput = KeyHeld(clutchKey) ? 1f : 0f;
         if (!isControlled) model.handbrake = true;
-        float speedShare = drive != null ? Mathf.Clamp01(Mathf.Abs(drive.Speed) / drive.MaxSpeed) : 0f;
-        float steerLimit = Mathf.Lerp(1f, highSpeedSteer, speedShare);
+        float steerLimit;
+        if (drive != null && !drive.KinematicFallback)
+        {
+            steerLimit = Mathf.Lerp(1f, steerAt100, Mathf.Clamp01(Mathf.Abs(drive.Speed) * 3.6f / 100f));
+        }
+        else
+        {
+            float speedShare = drive != null ? Mathf.Clamp01(Mathf.Abs(drive.Speed) / drive.MaxSpeed) : 0f;
+            steerLimit = Mathf.Lerp(1f, highSpeedSteer, speedShare);
+        }
         model.steerInput = KeyAxis(KeyCode.D, KeyCode.A) * steerLimit;
     }
 
@@ -234,7 +279,7 @@ public class MechanismController : MachineBase
             smallStyle = new GUIStyle(GUI.skin.label);
             smallStyle.fontSize = 13;
         }
-        Rect box = new Rect(Screen.width - 318f, Screen.height - 222f, 310f, 214f);
+        Rect box = new Rect(Screen.width - 338f, Screen.height - 302f, 330f, 294f);
         GUI.Box(box, "Машина: двигатель и трансмиссия");
         GUI.Label(new Rect(box.x, box.y + 22f, box.width, 30f), "Передача  " + GearName + (model.grinding ? "  ХРУСТ" : ""), bigStyle);
         GUI.Label(new Rect(box.x, box.y + 50f, box.width, 30f), model.rpm.ToString("0") + " об/мин", bigStyle);
@@ -250,5 +295,19 @@ public class MechanismController : MachineBase
             model.steerAngleLeft.ToString("0.0") + "° / П " + model.steerAngleRight.ToString("0.0") + "°", smallStyle);
         GUI.Label(new Rect(x, y + 80f, w, 20f), "Момент на колёсах: Л " + model.wheelTorqueLeft.ToString("0") + " / П " +
             model.wheelTorqueRight.ToString("0") + " Н·м", smallStyle);
+        MechanismVehiclePhysics p = drive != null ? drive.VehiclePhysics : null;
+        bool physical = p != null && p.Active;
+        GUI.Label(new Rect(x, y + 100f, w, 20f), "Режим: " + ModeText + "   дифф. (" + diffLockKey + "): " +
+            (model.diffLocked ? "БЛОК" : "открыт"), smallStyle);
+        GUI.Label(new Rect(x, y + 120f, w, 20f), physical
+            ? "Боковое скольжение: перед " + p.FrontSlide.ToString("0.00") + ", зад " + p.RearSlide.ToString("0.00") +
+              "  (β " + p.SlipAngle.ToString("0") + "°)"
+            : "Скольжение шин — только в физике", smallStyle);
+        GUI.Label(new Rect(x, y + 140f, w, 20f), physical
+            ? "Буксование зад: Л " + p.ForwardSlip[2].ToString("0.00") + " / П " + p.ForwardSlip[3].ToString("0.00") +
+              (p.OnTerrain[2] || p.OnTerrain[3] ? "   грунт" : "   дорога")
+            : "", smallStyle);
+        GUI.Label(new Rect(x, y + 160f, w, 20f), handbrakeKey + " ручник, " + diffLockKey + " блок, " + fallbackKey +
+            " физика/кинем., " + resetKey + " на колёса", smallStyle);
     }
 }

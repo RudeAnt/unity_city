@@ -16,6 +16,10 @@ using UnityEngine;
 //  • карданный вал с двумя шарнирами → главная пара (коническая ведущая + коронная) → дифференциал:
 //    (ωЛ + ωП) / 2 = ωкардана / iГП, разность — по углу поворота колёс (R = L / tg δ);
 //  • тормоза на всех колёсах (педаль), ручник — задние; ход подвески задаётся извне (пока 0).
+// Два режима силовой цепочки: кинематический (StepPowertrain — стенд и запасной режим K) и физический
+// (StepPhysics из MechanismVehiclePhysics: обратная связь от WheelCollider — ωЛ, ωП берутся с настоящих колёс,
+// двигатель с инерцией маховика и кривой момента, сцепление, КПП и главная пара дают момент на задние колёса,
+// открытый или заблокированный дифференциал делит его между ними).
 // Показ раскладывает MechanismVisuals / MechanismDrivelineVisuals / MechanismChassisVisuals — их Apply
 // вызывает только Update этой модели (одна точка раздачи углов). Публичные поля — то, что пойдёт в облако.
 public class MechanismModel : MonoBehaviour
@@ -32,6 +36,11 @@ public class MechanismModel : MonoBehaviour
     [SerializeField] private float rpmRiseRate = 3000f;     // об/мин в секунду при нажатом газе
     [SerializeField] private float rpmFallRate = 1500f;     // при отпущенном газе
     [SerializeField] private float maxTorque = 180f;        // момент двигателя при полном газе, Н·м
+    [SerializeField] private AnimationCurve torqueCurve;    // доля maxTorque от оборотов (создаётся в коде, если пусто)
+    [SerializeField] private float engineInertia = 0.2f;    // момент инерции коленвала с маховиком, кг·м²
+    [SerializeField] private float frictionTorque = 14f;    // внутреннее трение двигателя, Н·м (торможение двигателем)
+    [SerializeField] private float frictionPerOmega = 0.03f;   // и его рост с оборотами, Н·м на рад/с
+    [SerializeField] private float idleThrottle = 0.35f;    // регулятор холостого хода: сколько «газа» добавляет ниже idle
     [SerializeField] private float idleTorque = 30f;        // на холостом ходу (машина «ползёт» на передаче)
     [SerializeField] private float crankRadius = 0.06f;     // r — радиус кривошипа, м
     [SerializeField] private float rodLength = 0.15f;       // l — длина шатуна, м
@@ -57,6 +66,10 @@ public class MechanismModel : MonoBehaviour
     [SerializeField] private float clutchRate = 5f;            // скорость выравнивания оборотов маховика и вала, 1/с
     [SerializeField] private float drivelineShare = 0.6f;      // доля выравнивания, которую берёт на себя вал (остальное — двигатель)
     [SerializeField] private float inputShaftDrag = 0.8f;      // замедление свободного входного вала на нейтрали, 1/с
+    [SerializeField] private bool autoClutch = true;           // физика: на малых оборотах диск пробуксовывает (двигатель не глохнет)
+    [SerializeField] private float launchRpm = 900f;          // на сколько об/мин выше холостых сцепление включается полностью
+    [SerializeField] private float diffLockStiffness = 25f;    // блокировка дифференциала: Н·м на рад/с разницы колёс
+    [SerializeField] private float diffLockReserve = 400f;     // и сверх половины момента оси не больше, Н·м
 
     [Header("Коробка передач")]
     [SerializeField] private float[] gearRatios = { 3.67f, 2.10f, 1.36f, 1.00f, 0.82f };
@@ -80,6 +93,7 @@ public class MechanismModel : MonoBehaviour
     [Header("Рулевое управление (рейка и трапеция)")]
     [SerializeField] private float maxWheelTurn = 450f;        // руль от центра до упора, ° (всего 900°)
     [SerializeField] private float steerRate = 900f;           // скорость вращения руля, °/с
+    [SerializeField] private float steerReturnRate = 1200f;    // возврат к центру без нажатия, °/с
     [SerializeField] private float pinionRadius = 0.008f;      // r вала-шестерни: ход рейки x = r·θ
     [SerializeField] private float kingpinHalf = 0.56f;        // шкворни поворотных кулаков — на ±этом x, м
     [SerializeField] private float armLength = 0.15f;          // рычаг кулака, м
@@ -109,6 +123,9 @@ public class MechanismModel : MonoBehaviour
     public float clutchInput;
     public bool handbrake;        // ручник поднят
     public float steerInput;      // −1 (влево) .. +1 (вправо), с учётом ограничения на скорости
+    public float steerAssist;     // добавка контрруля от помощника заноса (MechanismVehiclePhysics), −1..1
+    public bool diffLocked;       // блокировка дифференциала (физика): оба задних колеса — с одной скоростью
+    public bool physicsDriven;    // силовую цепочку ведёт StepPhysics (машина на колёсах WheelCollider)
     public int selectedGear;      // запрошенная рычагом передача: −1 — R, 0 — N, 1..5
 
     [Header("Педали и органы управления (0..1)")]
@@ -151,6 +168,9 @@ public class MechanismModel : MonoBehaviour
     public float spiderOmega;        // ω сателлитов относительно корпуса
     public float wheelTorqueLeft;    // подводимый к колесу момент, Н·м (дифференциал делит поровну)
     public float wheelTorqueRight;
+    public float axleTorque;         // момент на задней оси до дифференциала, Н·м
+    private bool clutchLocked;       // физика: диск сцепления замкнут (маховик = входной вал)
+    private float lastClutchSlip;    // проскальзывание диска на прошлом шаге, рад/с
     public float frontBrake;         // сила торможения 0..1: передние — педаль,
     public float rearBrake;          // задние — педаль или ручник
     public float[] suspensionTravel = new float[4];   // ход колёс ПЛ, ПП, ЗЛ, ЗП, м (+ — вверх; задаётся извне)
@@ -285,8 +305,19 @@ public class MechanismModel : MonoBehaviour
         return -1;
     }
 
+    // Кривая момента по умолчанию (доля от maxTorque): холостой ход, пик на 4000 об/мин, отсечка у maxRpm.
+    public static AnimationCurve DefaultTorqueCurve(float idle, float max)
+    {
+        AnimationCurve curve = new AnimationCurve(
+            new Keyframe(0f, 0.35f), new Keyframe(idle, 0.6f), new Keyframe(2000f, 0.82f), new Keyframe(4000f, 1f),
+            new Keyframe(5200f, 0.9f), new Keyframe(max, 0.72f), new Keyframe(max + 400f, 0f));
+        for (int i = 0; i < curve.length; i++) curve.SmoothTangents(i, 0f);
+        return curve;
+    }
+
     private void Awake()
     {
+        if (torqueCurve == null || torqueCurve.length < 2) torqueCurve = DefaultTorqueCurve(idleRpm, maxRpm);
         rpm = idleRpm;
         engineOmega = rpm * 2f * Mathf.PI / 60f;
         if (gearOutputAngle == null || gearOutputAngle.Length != gearRatios.Length) gearOutputAngle = new float[gearRatios.Length];
@@ -364,7 +395,7 @@ public class MechanismModel : MonoBehaviour
         StepControls(dt);
         StepSteering(dt);
         StepLever(dt);
-        StepPowertrain(dt);
+        if (!physicsDriven) StepPowertrain(dt);   // в физике обороты и моменты считает StepPhysics (FixedUpdate)
         StepAngles(dt);
     }
 
@@ -386,8 +417,10 @@ public class MechanismModel : MonoBehaviour
     // Руль → рейка → трапеция → углы колёс → эквивалентный угол для дифференциала.
     private void StepSteering(float dt)
     {
-        float target = Mathf.Clamp(steerInput, -1f, 1f) * maxWheelTurn;
-        steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, target, steerRate * dt);
+        float target = Mathf.Clamp(steerInput + steerAssist, -1f, 1f) * maxWheelTurn;
+        // К центру руль возвращается быстрее (самовозврат от стабилизации колёс), от центра — со скоростью рук.
+        bool returning = Mathf.Abs(target) < Mathf.Abs(steeringWheelAngle) && target * steeringWheelAngle >= 0f;
+        steeringWheelAngle = Mathf.MoveTowards(steeringWheelAngle, target, (returning ? steerReturnRate : steerRate) * dt);
         steer = steeringWheelAngle / maxWheelTurn;
         rackPosition = -pinionRadius * steeringWheelAngle * Mathf.Deg2Rad;   // руль вправо — рейка влево
         steerAngleLeft = SolveWheel(-1f, rackPosition);
@@ -509,6 +542,108 @@ public class MechanismModel : MonoBehaviour
         wheelOmegaRight = carrierOmega * (1f - split);
         spiderOmega = (wheelOmegaRight - wheelOmegaLeft) * 0.5f * sideGearTeeth / spiderTeeth;
         frontWheelOmega = carrierOmega;   // передние колёса не ведущие — крутятся как при качении
+    }
+
+    // Физический шаг силовой цепочки (FixedUpdate MechanismVehiclePhysics). На входе — настоящие угловые
+    // скорости колёс (WheelCollider.rpm), на выходе — моменты на задние колёса wheelTorqueLeft/Right.
+    // Кардан и вторичный вал — от колёс: ωкардана = (ωЛ + ωП)/2 · iГП, входной вал = ωкардана · i.
+    // Двигатель: I·dω/dt = Mдв(n, газ) − Mтрения − Mсц. Сцепление «замыкается» неявно: момент, который за шаг
+    // свёл бы обороты маховика к входному валу, ограничивается пределом c·Mпредел — не хватает предела,
+    // диск буксует. Момент на оси Mсц · i · iГП: открытый дифференциал делит пополам, заблокированный
+    // добавляет перенос ΔM = k·(ωП − ωЛ) с быстрого колеса на медленное.
+    public void StepPhysics(float dt, float omegaLeft, float omegaRight, float omegaFront)
+    {
+        if (dt <= 0f) return;
+        if (torqueCurve == null || torqueCurve.length < 2) torqueCurve = DefaultTorqueCurve(idleRpm, maxRpm);
+        float rpmToOmega = 2f * Mathf.PI / 60f;
+        float idle = idleRpm * rpmToOmega, max = maxRpm * rpmToOmega;
+
+        wheelOmegaLeft = omegaLeft;
+        wheelOmegaRight = omegaRight;
+        frontWheelOmega = omegaFront;
+        carrierOmega = (omegaLeft + omegaRight) * 0.5f;
+        outputShaftOmega = carrierOmega * finalDrive;
+        spiderOmega = (omegaRight - omegaLeft) * 0.5f * sideGearTeeth / spiderTeeth;
+        float ratio = CurrentRatio;
+
+        // Двигатель: кривая момента × газ (регулятор холостого добавляет газ ниже idle), трение, отсечка.
+        float n = engineOmega / rpmToOmega;
+        float governor = Mathf.Clamp01((idleRpm * 1.05f - n) / (idleRpm * 0.25f)) * idleThrottle;
+        float gas = n >= maxRpm ? 0f : Mathf.Max(throttle, governor);
+        float drive = maxTorque * torqueCurve.Evaluate(n) * gas;
+        float friction = frictionTorque + frictionPerOmega * engineOmega;
+        float net = drive - friction;
+        engineTorque = drive;
+
+        // Автосцепление (как центробежное): диск зажимается по мере роста оборотов — на холостых не тянет
+        // (машина не ползёт и не глохнет), к idle + launchRpm — полностью. Педаль сцепления — поверх.
+        float auto = autoClutch ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(idleRpm * 1.1f, idleRpm + launchRpm, n)) : 1f;
+        float capacity = clutchEngagement * auto * clutchTorqueLimit;
+        float shaft = outputShaftOmega * ratio;   // входной вал КПП — от колёс
+
+        float transmitted = 0f;
+        if (gear != 0)
+        {
+            if (grinding)
+            {
+                float sync = Mathf.Clamp(Mathf.Abs(shaft), idle, max);
+                engineOmega = Mathf.MoveTowards(engineOmega, sync, grindSyncRate * rpmToOmega * dt);
+                clutchLocked = false;
+            }
+            // Диск замкнут: маховик вращается с валом, на вал идёт весь момент двигателя (Mдв − Mтр, в т.ч.
+            // торможение двигателем); инерцию маховика при этом несут колёса. Размыкается, если момент больше
+            // предела c·Mпредел. Буксует: на вал — ±предел (трение Кулона), маховик со своей инерцией
+            // I·dω/dt = Mдв − Mтр − Mсц; как только обороты маховика и вала сойдутся за шаг — замыкается.
+            if (clutchLocked && Mathf.Abs(net) <= capacity && capacity > 1f)
+            {
+                transmitted = net;
+                engineOmega = shaft;
+            }
+            else
+            {
+                clutchLocked = false;
+                float slip = engineOmega - shaft;
+                float plate = capacity > 1f ? Mathf.Sign(slip) * capacity : 0f;   // трение диска
+                float next = engineOmega + (net - plate) * dt / engineInertia;
+                bool crossed = (next - shaft) * slip <= 0f || slip * lastClutchSlip < 0f;   // сошлись в шаге или вал «проскочил»
+                lastClutchSlip = slip;
+                if (capacity > 1f && crossed && Mathf.Abs(net) <= capacity)
+                {
+                    clutchLocked = true;
+                    transmitted = net;
+                    engineOmega = shaft;
+                }
+                else
+                {
+                    transmitted = plate;
+                    engineOmega = next;
+                }
+            }
+            inputShaftOmega = shaft;
+        }
+        else
+        {
+            clutchLocked = false;
+            engineOmega += net * dt / engineInertia;
+            float slip = engineOmega - inputShaftOmega;
+            inputShaftOmega += slip * (1f - Mathf.Exp(-clutchRate * clutchEngagement * dt)) * 0.95f;
+            inputShaftOmega *= Mathf.Exp(-inputShaftDrag * (1f - clutchEngagement) * dt);
+        }
+        engineOmega = Mathf.Clamp(engineOmega, idle * 0.6f, max * 1.03f);
+        rpm = engineOmega / rpmToOmega;
+        clutchTorque = Mathf.Abs(transmitted);
+        clutchSlipRpm = (engineOmega - inputShaftOmega) / rpmToOmega;
+        countershaftOmega = -inputShaftOmega / countershaftRatio;
+
+        axleTorque = gear != 0 ? transmitted * ratio * finalDrive : 0f;
+        float transfer = 0f;
+        if (diffLocked)   // блокировка: момент с быстрого колеса на медленное, не больше «всего на одно колесо» + запас
+        {
+            float limit = Mathf.Abs(axleTorque) * 0.5f + diffLockReserve;
+            transfer = Mathf.Clamp(diffLockStiffness * (omegaRight - omegaLeft), -limit, limit);
+        }
+        wheelTorqueLeft = axleTorque * 0.5f + transfer;
+        wheelTorqueRight = axleTorque * 0.5f - transfer;
     }
 
     private void StepAngles(float dt)
