@@ -1,7 +1,9 @@
 using UnityEngine;
 
-// ПЗ 6–7: пешеход. Идёт по тротуару вдоль WaypointPath, перед переходом ждёт,
-// пока «его» сигнал не станет зелёным, при ходьбе слегка покачивается.
+// ПЗ 6–7: пешеход. Идёт по тротуару вдоль WaypointPath, перед переходом ждёт, пока «его» сигнал не станет
+// зелёным. Модель — анимированный персонаж Kenney: Animator с состояниями Idle/Walk (параметр Speed),
+// скорость проигрывания шага подгоняется под реальную скорость, чтобы ноги не скользили. Скин и рост (±8 %)
+// выбираются детерминированно по номеру спавна.
 public class PedestrianAI : MonoBehaviour
 {
     public float walkSpeed = 1.4f;
@@ -9,18 +11,40 @@ public class PedestrianAI : MonoBehaviour
     public float acceleration = 3f;
     public float turnSmoothing = 6f;
 
-    [Header("Покачивание при ходьбе")]
-    public Transform body;
-    public float bobHeight = 0.05f;
-    public float bobFrequency = 9f;
+    [Header("Модель и анимация")]
+    [SerializeField] private Animator animator;
+    [SerializeField] private Renderer skinRenderer;
+    [SerializeField] private Material[] skins;
+    [SerializeField] private float heightVariation = 0.08f;   // разброс роста, доля
+    [SerializeField] private float strideSpeed = 1.75f;       // скорость, м/с, при которой клип шага идёт без скольжения (рост 1.0)
+    [SerializeField] private float minWalkRate = 0.35f;       // пределы скорости проигрывания шага
+    [SerializeField] private float maxWalkRate = 1.4f;
+
+    private static readonly int SpeedId = Animator.StringToHash("Speed");
+    private static readonly int WalkRateId = Animator.StringToHash("WalkRate");
+    private static int spawnCounter;
 
     private WaypointPath path;
     private float distance;
     private float speed;
     private float personalSpeed;
-    private float bobPhase;
-    private Vector3 bodyBasePosition;
-    private bool bodyBaseSaved;
+    private float heightScale = 1f;
+
+    // Вызывается сборщиком префаба (PrefabFactory): ссылки на аниматор, рендерер, скины и измеренную скорость шага.
+    public void Configure(Animator newAnimator, Renderer newRenderer, Material[] newSkins, float newStrideSpeed)
+    {
+        animator = newAnimator;
+        skinRenderer = newRenderer;
+        skins = newSkins;
+        strideSpeed = newStrideSpeed;
+    }
+
+    // Счётчик спавнов сбрасывается при запуске, чтобы раскладка скинов и роста была одинаковой от запуска к запуску.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetSpawnCounter()
+    {
+        spawnCounter = 0;
+    }
 
     public void Begin(WaypointPath newPath, float startDistance)
     {
@@ -28,16 +52,28 @@ public class PedestrianAI : MonoBehaviour
         distance = startDistance;
         speed = 0f;
         personalSpeed = walkSpeed + Random.Range(-speedVariation, speedVariation);
-        bobPhase = Random.Range(0f, 6.28f);
-        if (body != null && !bodyBaseSaved)
-        {
-            bodyBasePosition = body.localPosition;
-            bodyBaseSaved = true;
-        }
+        ApplyLook(spawnCounter++);
         if (path != null)
         {
             transform.SetPositionAndRotation(path.GetPoint(distance),
                 Quaternion.LookRotation(path.GetDirection(distance), Vector3.up));
+        }
+    }
+
+    // Скин — по кругу, рост — по золотому сечению от номера спавна (равномерно в пределах ±heightVariation).
+    private void ApplyLook(int number)
+    {
+        if (skinRenderer != null && skins != null && skins.Length > 0)
+        {
+            skinRenderer.sharedMaterial = skins[number % skins.Length];
+        }
+        float t = Mathf.Repeat(number * 0.618034f + 0.5f, 1f) * 2f - 1f;
+        heightScale = 1f + heightVariation * t;
+        transform.localScale = Vector3.one * heightScale;
+        if (animator != null)
+        {
+            animator.SetFloat(SpeedId, 0f);
+            animator.Play(0, 0, Mathf.Repeat(number * 0.37f, 1f));   // разная фаза Idle у соседей
         }
     }
 
@@ -66,11 +102,12 @@ public class PedestrianAI : MonoBehaviour
         Quaternion targetRotation = Quaternion.LookRotation(path.GetDirection(distance), Vector3.up);
         transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, turnSmoothing * dt);
 
-        if (body != null && bodyBaseSaved)
+        if (animator != null)
         {
-            bobPhase += bobFrequency * dt * (speed / Mathf.Max(0.1f, personalSpeed));
-            float lift = Mathf.Abs(Mathf.Sin(bobPhase)) * bobHeight;
-            body.localPosition = bodyBasePosition + Vector3.up * lift;
+            // Шаг длиннее у высокого человека: скорость клипа делим на рост.
+            float rate = speed / Mathf.Max(0.01f, strideSpeed * heightScale);
+            animator.SetFloat(SpeedId, speed);
+            animator.SetFloat(WalkRateId, Mathf.Clamp(rate, minWalkRate, maxWalkRate));
         }
     }
 }

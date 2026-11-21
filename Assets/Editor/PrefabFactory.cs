@@ -1,8 +1,11 @@
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 using static BuildKit;
 
-// Editor-инструмент: собирает из примитивов и сохраняет префабы, общие для нескольких сцен, —
-// игрок, машины, пешеходы, гранула песка (PrefabUtility.SaveAsPrefabAsset).
+// Editor-инструмент: собирает и сохраняет префабы, общие для нескольких сцен (PrefabUtility.SaveAsPrefabAsset), —
+// игрок, машины, пешеход (ПЗ 6–7: анимированная модель Kenney с AnimatorController Idle/Walk), гранула песка.
 public static class PrefabFactory
 {
     public static GameObject Player;
@@ -21,11 +24,7 @@ public static class PrefabFactory
             BuildCar("Car_White", C(225, 225, 220), "hatchback-sports"),
             BuildCar("Car_Yellow", C(235, 190, 40), "taxi")
         };
-        Pedestrians = new GameObject[]
-        {
-            BuildPedestrian("Pedestrian_A", C(60, 110, 170), C(235, 200, 170)),
-            BuildPedestrian("Pedestrian_B", C(170, 70, 80), C(200, 160, 130))
-        };
+        Pedestrians = new GameObject[] { BuildPedestrian() };
         Granule = BuildGranule();
     }
 
@@ -118,27 +117,151 @@ public static class PrefabFactory
         return SavePrefab(root, name);
     }
 
-    // Пешеход: капсула-тело и голова; покачивается дочерний объект Body.
-    private static GameObject BuildPedestrian(string name, Color clothes, Color skin)
-    {
-        Material clothesMaterial = Mat(name + "_Clothes", clothes);
-        Material skinMaterial = Mat(name + "_Skin", skin);
+    // ---------- Пешеход ----------
 
-        GameObject root = new GameObject(name);
-        GameObject body = Empty("Body", root.transform, Vector3.zero);
-        Cap("Torso", body.transform, new Vector3(0f, 0.8f, 0f), 0.5f, 1.6f, clothesMaterial, false);
-        Sph("Head", body.transform, new Vector3(0f, 1.72f, 0f), 0.3f, skinMaterial, false);
+    private const string PedestrianPack = KenneyRoot + "animated-characters-3/";
+    // Человеческие скины пака (cyborgFemaleA — полуробот, не берём).
+    private static readonly string[] PedestrianSkins = { "criminalMaleA", "skaterFemaleA", "skaterMaleA" };
+    private const float PedestrianHeight = 1.75f;       // рост без разброса, м
+    private const float WalkThreshold = 0.1f;           // Speed выше — Walk, ниже — Idle, м/с
+
+    // Пешеход: модель Kenney characterMedium (Generic-риг), Animator на её узле Root — клипы idle/run записаны
+    // относительно этого узла. Масштаб — по высоте кости Head_end, ноги в позе Idle стоят на y = 0,
+    // модель смотрит в +Z (вперёд по пути). Walk — клип run с замедленным проигрыванием (шага в паке нет).
+    private static GameObject BuildPedestrian()
+    {
+        AnimationClip idle = LoopClip("Animations/idle.fbx", "Root|Idle");
+        AnimationClip run = LoopClip("Animations/run.fbx", "Root|Run");
+        GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(PedestrianPack + "Model/characterMedium.fbx");
+        if (asset == null || idle == null || run == null)
+        {
+            Debug.LogError("PrefabFactory: нет модели или клипов " + PedestrianPack);
+            return null;
+        }
+
+        GameObject root = new GameObject("Pedestrian");
+        GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(asset, root.transform);
+        PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        model.name = "Model";
+        Transform rig = model.transform.Find("Root");
+        SkinnedMeshRenderer skin = model.GetComponentInChildren<SkinnedMeshRenderer>();
+        skin.transform.SetParent(rig, true);   // рендерер внутри Animator — отсечение анимации вне камеры
+
+        // Замеры в единицах модели (масштаб 1): рост по Head_end в позе Idle, скорость шага клипа run.
+        idle.SampleAnimation(rig.gameObject, 0f);
+        float modelHeight = FindDeep(rig, "Head_end").position.y - model.transform.position.y;
+        float scale = PedestrianHeight / modelHeight;
+        float stride = StrideSpeed(run, rig) * scale;
+        idle.SampleAnimation(rig.gameObject, 0f);
+        model.transform.localScale = Vector3.one * scale;
+        Debug.Log("PrefabFactory: пешеход — высота модели " + modelHeight.ToString("F2") + ", масштаб " + scale.ToString("F3")
+            + ", скорость шага клипа run " + stride.ToString("F2") + " м/с");
+
+        Material[] skins = new Material[PedestrianSkins.Length];
+        for (int i = 0; i < skins.Length; i++)
+        {
+            skins[i] = Mat("Pedestrian_" + PedestrianSkins[i], Color.white);
+            skins[i].mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(PedestrianPack + "Skins/" + PedestrianSkins[i] + ".png");
+        }
+        skin.sharedMaterial = skins[0];
+
+        Animator animator = rig.gameObject.AddComponent<Animator>();
+        animator.runtimeAnimatorController = PedestrianController(idle, run);
+        animator.applyRootMotion = false;
+        animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
 
         CapsuleCollider collider = root.AddComponent<CapsuleCollider>();
-        collider.center = new Vector3(0f, 0.9f, 0f);
-        collider.height = 1.8f;
-        collider.radius = 0.3f;
+        collider.center = new Vector3(0f, PedestrianHeight * 0.5f, 0f);
+        collider.height = PedestrianHeight;
+        collider.radius = 0.25f;
         KinematicBody(root);
 
         PedestrianAI walker = root.AddComponent<PedestrianAI>();
-        walker.body = body.transform;
+        walker.Configure(animator, skin, skins, stride);
         root.AddComponent<TrafficObstacle>();
-        return SavePrefab(root, name);
+        return SavePrefab(root, "Pedestrian");
+    }
+
+    // Клип из FBX пака с включённым зацикливанием (настройка импорта меняется один раз).
+    private static AnimationClip LoopClip(string relPath, string clipName)
+    {
+        string path = PedestrianPack + relPath;
+        ModelImporter importer = AssetImporter.GetAtPath(path) as ModelImporter;
+        if (importer == null) return null;
+        ModelImporterClipAnimation[] clips = importer.clipAnimations;
+        bool changed = false;
+        if (clips.Length == 0) { clips = importer.defaultClipAnimations; changed = true; }
+        foreach (ModelImporterClipAnimation clip in clips)
+        {
+            if (clip.name == clipName && !clip.loopTime) { clip.loopTime = true; changed = true; }
+        }
+        if (changed)
+        {
+            importer.clipAnimations = clips;
+            importer.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().FirstOrDefault(c => c.name == clipName);
+    }
+
+    // Скорость, с которой опорная стопа уходит назад в клипе бега (= скорость тела без скольжения), ед./с.
+    private static float StrideSpeed(AnimationClip clip, Transform rig)
+    {
+        Transform foot = FindDeep(rig, "LeftFoot");
+        const int samples = 64;
+        float[] y = new float[samples + 1], z = new float[samples + 1];
+        for (int i = 0; i <= samples; i++)
+        {
+            clip.SampleAnimation(rig.gameObject, clip.length * i / samples);
+            y[i] = foot.position.y;
+            z[i] = foot.position.z;
+        }
+        float ground = y.Min() + 0.08f, sum = 0f, dt = clip.length / samples;
+        int count = 0;
+        for (int i = 0; i < samples; i++)
+        {
+            if (y[i] > ground || y[i + 1] > ground) continue;
+            sum += (z[i] - z[i + 1]) / dt;
+            count++;
+        }
+        return count > 0 ? sum / count : 3.8f;
+    }
+
+    private static Transform FindDeep(Transform parent, string name)
+    {
+        return parent.GetComponentsInChildren<Transform>().First(t => t.name == name);
+    }
+
+    // AnimatorController: Idle ⇄ Walk по порогу Speed; скорость Walk — параметр WalkRate (задаёт PedestrianAI).
+    // Ассет переиспользуется, чтобы GUID в префабе не менялся от сборки к сборке.
+    private static AnimatorController PedestrianController(AnimationClip idle, AnimationClip walk)
+    {
+        string path = PrefabsFolder + "/Pedestrian.controller";
+        AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+        if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+        foreach (AnimatorControllerParameter parameter in controller.parameters) controller.RemoveParameter(parameter);
+        AnimatorStateMachine machine = controller.layers[0].stateMachine;
+        foreach (ChildAnimatorState child in machine.states) machine.RemoveState(child.state);
+
+        controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+        controller.AddParameter("WalkRate", AnimatorControllerParameterType.Float);
+        AnimatorState idleState = machine.AddState("Idle");
+        idleState.motion = idle;
+        AnimatorState walkState = machine.AddState("Walk");
+        walkState.motion = walk;
+        walkState.speedParameter = "WalkRate";
+        walkState.speedParameterActive = true;
+        machine.defaultState = idleState;
+
+        AnimatorStateTransition toWalk = idleState.AddTransition(walkState);
+        toWalk.hasExitTime = false;
+        toWalk.duration = 0.15f;
+        toWalk.AddCondition(AnimatorConditionMode.Greater, WalkThreshold, "Speed");
+        AnimatorStateTransition toIdle = walkState.AddTransition(idleState);
+        toIdle.hasExitTime = false;
+        toIdle.duration = 0.2f;
+        toIdle.AddCondition(AnimatorConditionMode.Less, WalkThreshold, "Speed");
+        EditorUtility.SetDirty(controller);
+        return controller;
     }
 
     // Гранула песка: маленькая сфера с дешёвыми настройками физики.
