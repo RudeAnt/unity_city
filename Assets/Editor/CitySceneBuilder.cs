@@ -57,6 +57,7 @@ public static class CitySceneBuilder
 
         // --- Стройплощадка с техникой (ПЗ 12–16) ---
         ConstructionSiteBuilder.Build(null);
+        CurbChamferBuilder.Build();   // невидимые фаски у бордюров (после плит, тротуаров и площадки)
 
         // --- Динамические объекты (ПЗ 6–7) ---
         GameObject dynamicRoot = new GameObject("City_Dynamic");

@@ -138,10 +138,9 @@ public static class MechanismStandBuilder
         GameObject car = Empty("Car", t, anchor.localPosition);
         Transform c = car.transform;
         // Коллайдер кузова: игрок не проходит сквозь машину и может навести на неё прицел; его же
-        // MechanismDrive не считает препятствием.
-        BoxCollider col = car.AddComponent<BoxCollider>();
-        col.center = new Vector3(0f, 0.76f, 0.1f);
-        col.size = new Vector3(1.69f, 1.28f, 3.72f);
+        // MechanismDrive не считает препятствием. Составной: центральный Box с низом на BodyColliderBottom
+        // (клиренс выше бордюра и хода подвески) и скосы спереди и сзади — упёршись в бордюр, кузов поднимается.
+        BuildBodyColliders(c);
         Rigidbody rb = KinematicBody(car);
         rb.interpolation = RigidbodyInterpolation.Interpolate;
 
@@ -268,6 +267,73 @@ public static class MechanismStandBuilder
         discHot = Glow("MechBrakeDiscHot", C(255, 120, 40), new Color(1.4f, 0.45f, 0.05f));   // диск при торможении
         springMat = Mat("MechSpring", C(60, 200, 220));
         chainMat = Mat("MechChain", C(90, 90, 96));
+    }
+
+    // ---------- Кузовной коллайдер (физическое вождение, бордюры) ----------
+
+    private const float BodyColliderBottom = 0.32f;   // низ кузовного коллайдера над землёй в покое, м
+    private const float BodyColliderTop = 1.40f;
+    private const float BodyFront = 1.96f, BodyRear = -1.76f, BodyHalfWidth = 0.845f;
+    private const float BumperDepth = 0.31f;          // длина скоса по машине, м
+    private const float BumperAngle = 30f;            // уклон нижнего края спереди и сзади к горизонтали, °
+    private const float WedgeThickness = 0.2f;
+
+    private static void BuildBodyColliders(Transform car)
+    {
+        PhysicMaterial material = BodyPhysicMaterial();
+        Transform root = Empty("BodyColliders", car, Vector3.zero).transform;
+        float width = BodyHalfWidth * 2f;
+        float mainFront = BodyFront - BumperDepth, mainRear = BodyRear + BumperDepth;
+        float rise = BumperDepth * Mathf.Tan(BumperAngle * Mathf.Deg2Rad);   // на сколько скос поднимает край
+        float edgeBottom = BodyColliderBottom + rise;
+
+        BodyBox(root, "Main", new Vector3(0f, (BodyColliderBottom + BodyColliderTop) * 0.5f, (mainFront + mainRear) * 0.5f),
+                new Vector3(width, BodyColliderTop - BodyColliderBottom, mainFront - mainRear), Quaternion.identity, material);
+        BodyBox(root, "FrontUpper", new Vector3(0f, (edgeBottom + BodyColliderTop) * 0.5f, (BodyFront + mainFront) * 0.5f),
+                new Vector3(width, BodyColliderTop - edgeBottom, BumperDepth), Quaternion.identity, material);
+        BodyBox(root, "RearUpper", new Vector3(0f, (edgeBottom + BodyColliderTop) * 0.5f, (BodyRear + mainRear) * 0.5f),
+                new Vector3(width, BodyColliderTop - edgeBottom, BumperDepth), Quaternion.identity, material);
+        // Клин: нижняя грань — от низа центрального Box до поднятого края, тело — внутрь кузова.
+        float slope = BumperDepth / Mathf.Cos(BumperAngle * Mathf.Deg2Rad);
+        Wedge(root, "FrontWedge", new Vector3(0f, (BodyColliderBottom + edgeBottom) * 0.5f, (BodyFront + mainFront) * 0.5f),
+              Quaternion.Euler(-BumperAngle, 0f, 0f), width, slope, material);
+        Wedge(root, "RearWedge", new Vector3(0f, (BodyColliderBottom + edgeBottom) * 0.5f, (BodyRear + mainRear) * 0.5f),
+              Quaternion.Euler(BumperAngle, 0f, 0f), width, slope, material);
+    }
+
+    private static void Wedge(Transform root, string name, Vector3 bottomMid, Quaternion rotation, float width, float slope, PhysicMaterial material)
+    {
+        Vector3 center = bottomMid + rotation * Vector3.up * (WedgeThickness * 0.5f);
+        BodyBox(root, name, center, new Vector3(width, WedgeThickness, slope), rotation, material);
+    }
+
+    private static void BodyBox(Transform root, string name, Vector3 center, Vector3 size, Quaternion rotation, PhysicMaterial material)
+    {
+        GameObject go = Empty("BodyCollider_" + name, root, center);
+        go.transform.localRotation = rotation;
+        BoxCollider box = go.AddComponent<BoxCollider>();
+        box.size = size;
+        box.sharedMaterial = material;
+    }
+
+    // Материал кузова: без отскока (bounciness 0, Minimum — отскок не наследуется от бордюра), трение
+    // поменьше и Minimum — кузов съезжает по скосу на бордюр и по стене, а не цепляется.
+    private static PhysicMaterial BodyPhysicMaterial()
+    {
+        const string path = "Assets/Materials/MechBodyPhysics.physicMaterial";
+        PhysicMaterial material = AssetDatabase.LoadAssetAtPath<PhysicMaterial>(path);
+        if (material == null)
+        {
+            material = new PhysicMaterial("MechBodyPhysics");
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.bounciness = 0f;
+        material.bounceCombine = PhysicMaterialCombine.Minimum;
+        material.dynamicFriction = 0.35f;
+        material.staticFriction = 0.35f;
+        material.frictionCombine = PhysicMaterialCombine.Minimum;
+        EditorUtility.SetDirty(material);
+        return material;
     }
 
     // ---------- Связывание полей показа (SerializedObject: поля приватные, [SerializeField]) ----------

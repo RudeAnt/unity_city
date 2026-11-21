@@ -15,6 +15,11 @@ using UnityEngine;
 // Пружины и демпферы подбираются под подрессоренную массу на колесо и частоту подвески:
 // k = m·(2πf)², c = 2ζ·√(k·m). Time.fixedDeltaTime не меняется — только ConfigureVehicleSubsteps.
 // Включает/выключает физику MechanismDrive (кинематический запасной режим K и стенд — без неё).
+// Бордюры и низкие препятствия (10–30 см): ход подвески 0.6 м при прежних пружине и демпфере (прогиб и частота
+// те же; колесо уходит вверх на ~0.28 м), кузовной коллайдер поднят и скошен спереди и сзади (сборщик),
+// материал кузова без отскока, ContinuousDynamic. Стабилизаторы считают ход в метрах относительно прежних
+// 0.15 м (сила на метр та же) с прежним пределом; пока кузов касается низкого препятствия или колесо сжато
+// сильнее bumpCompression, стабилизаторы ослабляются, а прижим снимается — машина поднимается, а не отскакивает.
 [RequireComponent(typeof(Rigidbody))]
 public class MechanismVehiclePhysics : MonoBehaviour
 {
@@ -34,12 +39,21 @@ public class MechanismVehiclePhysics : MonoBehaviour
     [SerializeField] private float sprungMass = 300f;         // подрессоренная масса на колесо, кг
     [SerializeField] private float frequency = 3.5f;          // собственная частота подвески, Гц
     [SerializeField] private float dampingRatio = 0.5f;       // ζ (0.5 — подвеска без раскачки на кочках колеи)
-    [SerializeField] private float suspensionDistance = 0.15f;
+    [SerializeField] private float suspensionDistance = 0.6f;     // ход: из покоя вверх ≈0.28 м (бордюр без удара в упор)
     [SerializeField] private float targetPosition = 0.5f;
     [SerializeField] private float wheelMass = 30f;   // колесо со ступицей и долей полуоси (инерция вращения)
     [SerializeField] private float forceAppPointDistance = 0.25f;   // выше — меньше крен
     [SerializeField] private float antiRollFront = 7000f;     // Н на полный ход разницы
     [SerializeField] private float antiRollRear = 5000f;
+    [SerializeField] private float antiRollTravel = 0.15f;    // «полный ход» для стабилизаторов, м (прежний ход — сила та же)
+
+    [Header("Низкие препятствия")]
+    [SerializeField] private CollisionDetectionMode drivingCollisionMode = CollisionDetectionMode.ContinuousDynamic;
+    [SerializeField] private float lowObstacleHeight = 0.5f;  // касание кузова ниже этой высоты (от пятна колёс) — препятствие, м
+    [SerializeField] private float bumpCompression = 0.07f;   // колесо выше покоя больше чем на столько — наезд, м
+    [SerializeField] private float obstacleHold = 0.4f;       // сколько держится смягчение после касания, с
+    [SerializeField] private float antiRollOnObstacle = 0.35f; // доля стабилизаторов при наезде
+    [SerializeField] private float downforceOnObstacle = 0f;  // доля прижима при наезде
 
     [Header("Тормоза")]
     [SerializeField] private float frontBrakeTorque = 1600f;  // Н·м на колесо при полной педали
@@ -81,6 +95,7 @@ public class MechanismVehiclePhysics : MonoBehaviour
     private bool active;
     private float[] grip = new float[4];
     private readonly WheelHit[] hits = new WheelHit[4];
+    private float obstacleTimer;   // > 0 — машина наезжает на низкое препятствие
 
     public bool Active { get { return active; } }
     public float Speed { get; private set; }          // вдоль машины, м/с
@@ -163,7 +178,7 @@ public class MechanismVehiclePhysics : MonoBehaviour
             body.mass = mass;
             body.centerOfMass = centerOfMass;
             body.maxAngularVelocity = maxAngularVelocity;
-            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            body.collisionDetectionMode = drivingCollisionMode;
         }
         else
         {
@@ -254,9 +269,18 @@ public class MechanismVehiclePhysics : MonoBehaviour
         wheels[3].brakeTorque = rearBrake;
 
         ApplyFriction(dt);
-        AntiRoll(0, 1, antiRollFront);
-        AntiRoll(2, 3, antiRollRear);
-        body.AddForce(-transform.up * downforce * speedAbs * speedAbs);
+        for (int i = 0; i < 4; i++)
+        {
+            if (Grounded[i] && RawDeflection(i) < -bumpCompression)
+            {
+                obstacleTimer = obstacleHold;   // колесо въехало на бордюр
+            }
+        }
+        float soften = obstacleTimer > 0f ? 1f : 0f;
+        obstacleTimer = Mathf.Max(0f, obstacleTimer - dt);
+        AntiRoll(0, 1, antiRollFront * Mathf.Lerp(1f, antiRollOnObstacle, soften));
+        AntiRoll(2, 3, antiRollRear * Mathf.Lerp(1f, antiRollOnObstacle, soften));
+        body.AddForce(-transform.up * downforce * Mathf.Lerp(1f, downforceOnObstacle, soften) * speedAbs * speedAbs);
         if (speedAbs > 0.5f)   // воздух ∝ v² и качение (только на ходу — стоящую машину не толкает)
         {
             body.AddForce(-body.velocity * (airDrag * speedAbs + rollingResistance * mass * 9.81f / speedAbs));
@@ -324,18 +348,41 @@ public class MechanismVehiclePhysics : MonoBehaviour
     private void AntiRoll(int left, int right, float stiffness)
     {
         WheelCollider l = wheels[left], r = wheels[right];
-        float travelL = Travel(l, left), travelR = Travel(r, right);
-        float force = (travelL - travelR) * stiffness;
+        float travelL = Deflection(left), travelR = Deflection(right);
+        float force = (travelL - travelR) / Mathf.Max(0.01f, antiRollTravel) * stiffness;
         if (Grounded[left]) body.AddForceAtPosition(l.transform.up * -force, l.transform.position);
         if (Grounded[right]) body.AddForceAtPosition(r.transform.up * force, r.transform.position);
     }
 
-    // Ход подвески 0 — сжата до упора, 1 — полностью разжата (колесо в воздухе).
-    private float Travel(WheelCollider w, int i)
+    // Отклонение колеса от покоя, м: «+» — колесо ниже (разгружено), «−» — выше (сжато). Пределы — как у прежнего
+    // хода antiRollTravel: от «сжато до упора» до «висит», поэтому сила стабилизатора не больше прежней.
+    private float Deflection(int i)
     {
-        if (!Grounded[i]) return 1f;
-        float y = -w.transform.InverseTransformPoint(hits[i].point).y - w.radius;
-        return Mathf.Clamp01(y / Mathf.Max(0.01f, w.suspensionDistance));
+        float restOld = Mathf.Max(0f, antiRollTravel * (1f - targetPosition) - sprungMass * 9.81f / Spring);
+        float droop = antiRollTravel - restOld;
+        if (!Grounded[i]) return droop;
+        return Mathf.Clamp(RawDeflection(i), -restOld, droop);
+    }
+
+    // То же без пределов (только для колеса на земле): насколько колесо выше или ниже покоя, м.
+    private float RawDeflection(int i)
+    {
+        float extension = -wheels[i].transform.InverseTransformPoint(hits[i].point).y - wheels[i].radius;
+        return extension - MountOffset;
+    }
+
+    // Кузов касается чего-то низко (бордюр, камень, ступенька) — смягчить стабилизаторы и снять прижим.
+    private void OnCollisionStay(Collision collision)
+    {
+        if (!active) return;
+        for (int i = 0; i < collision.contactCount; i++)
+        {
+            if (transform.InverseTransformPoint(collision.GetContact(i).point).y < lowObstacleHeight)
+            {
+                obstacleTimer = obstacleHold;
+                return;
+            }
+        }
     }
 
     // Помощник заноса: при скольжении кузова — контрруль в сторону скорости и гашение рыскания;
