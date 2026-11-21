@@ -200,18 +200,38 @@ public class ExcavatorController : TrackedMachine
     }
 
     // Ковш перевёрнут над землёй — грунт постепенно (dumpRate) высыпается и насыпает плавную кучу под ковшом.
+    // Если ковш над кузовом самосвала — грунт идёт в кузов (до его вместимости), остаток — на землю сбоку от кузова.
     private void DumpSoil(float dt)
     {
         DeformableTerrain terrain = DeformableTerrain.Instance;
-        if (terrain == null || soilVolume <= 0f) return;
+        if (soilVolume <= 0f) return;
         Vector3 point = bucket.TransformPoint(bucketCargo != null ? bucketCargo.zoneCenter : Vector3.zero);
+        Vector3 mouth = bucket.TransformPoint(new Vector3(0f, -0.76f, 0.45f));
         float portion = Mathf.Min(soilVolume, dumpRate * dt);
+
+        DumpTruckController truck = DumpTruckController.FindBedBelow(mouth);
+        if (truck != null)
+        {
+            float accepted = truck.AddSoil(portion);
+            soilVolume -= accepted;
+            float rest = portion - accepted;
+            if (rest > 0f && terrain != null)
+            {
+                Vector3 beside = truck.PointBesideBed(mouth, dumpRadius);
+                float laidBeside = terrain.Deposit(beside, dumpRadius, rest);
+                soilVolume -= laidBeside;
+            }
+            EmitSoil(mouth, Vector3.down, portion, 0.35f);
+            if (soilVolume < 0.001f) soilVolume = 0f;
+            return;
+        }
+
+        if (terrain == null) return;
         float laid = terrain.Deposit(point, dumpRadius, portion);
         if (laid > 0f)
         {
             terrain.Smooth(point, dumpRadius * 1.3f, dumpSmoothing);
             soilVolume -= laid;
-            Vector3 mouth = bucket.TransformPoint(new Vector3(0f, -0.76f, 0.45f));
             EmitSoil(mouth, Vector3.down, laid, 0.35f);
         }
         if (soilVolume < 0.001f) soilVolume = 0f;
@@ -313,10 +333,10 @@ public class ExcavatorController : TrackedMachine
         }
     }
 
-    // Низкополигональная горка грунта: основание 1×1 в плоскости y = 0 (x, z от −0.5 до 0.5), высота ≤ 1.
+    // Используется и для грунта в кузове самосвала. Низкополигональная горка грунта: основание 1×1 в плоскости y = 0 (x, z от −0.5 до 0.5), высота ≤ 1.
     // Верх — сетка с куполом и детерминированным шумом, по периметру — бортики до основания, снизу — плоское дно.
     // Плоское затенение: у каждого треугольника свои вершины.
-    private static Mesh BuildSoilMesh()
+    public static Mesh BuildSoilMesh()
     {
         const int n = 7;   // клеток по стороне
         float[,] h = new float[n + 1, n + 1];
