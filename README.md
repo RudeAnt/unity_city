@@ -34,9 +34,9 @@
 | 1 | — | Проект открывается в Unity 2022.3 | `ProjectSettings/`, `Packages/manifest.json` |
 | 2 | `01_Basics` | Площадка, куб, шар, цилиндр, капсула; свет Directional / Point / Spot; 3 камеры на Display 1–3 | `BasicsSceneBuilder`, `MultiDisplaySetup` |
 | 3 | `01_Basics` | Move, Scale, Rotate как в методичке; все три на шаре; задания 1–3 для самостоятельной работы | `Move`, `Scale`, `Rotate` |
-| 4–5 | `02_City` | Город (здания, деревья, машины — модели Kenney), коллайдеры (сквозь стены пройти нельзя), игрок от первого лица | `CitySceneBuilder`, `FirstPersonController` |
+| 4–5 | `02_City` | Город (здания, деревья, машины — модели Kenney), коллайдеры (сквозь стены пройти нельзя), игрок от первого лица; тротуары 3 м с бордюрным камнем и плиткой (процедурные текстуры), скругления углов и пандусы у «зебр», фонари и урны из префабов, разметка одним мешем | `CitySceneBuilder`, `SidewalkBuilder`, `SidewalkSlab`, `StreetTextures`, `StreetPrefabs`, `RoadMarkings`, `MeshBatch`, `CityLayoutReport`, `FirstPersonController` |
 | 6–7, зад. 1 | `02_City` | Машины из префабов через пул, пути, светофоры, остановка перед препятствием, пешеходы | `WaypointPath`, `CarAI`, `CarSpawner`, `ObjectPool`, `TrafficLight`, `TrafficLightController`, `TrafficStop`, `PedestrianAI` |
-| 6–7, зад. 2 | `02_City` | Поезд: прибытие, стоянка, отправление. Самолёт: заход на посадку | `TrainController`, `AirplaneController` |
+| 6–7, зад. 2 | `02_City` | Поезд: прибытие, стоянка, отправление. Самолёт: заход на посадку. Дороги с разметкой, парковкой и указателями от перекрёстков к вокзалу и терминалу аэропорта, маршруты машин и пешеходов туда и обратно | `TrainController`, `AirplaneController`, `TransitHubBuilder` |
 | 8–9, зад. 1 | `02_City` → `03_Room` | Портал, комната, мебель двигается, предметы берутся и переносятся | `PortalTrigger`, `PortalEffect`, `GameManager`, `SceneLoader`, `PlayerSpawnPoint`, `PickUpCarry`, `Pickable`, `PlayerInteractor`, `Interactable` |
 | 8–9, зад. 2 | `03_Room` | Выключатель на стене, портал обратно в город | `LightSwitch` |
 | 10–11, зад. 1 | `03_Room` | Входная дверь и дверцы шкафов; предмет из шкафа берётся только при открытой дверце | `DoorController`, `CabinetZone` |

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using static BuildKit;
@@ -7,6 +9,10 @@ using static BuildKit;
 // вокзал с поездом, аэродром с самолётом, игрока и портал в комнату.
 // План города: две дороги север–юг (x = ±40) и две запад–восток (z = ±40), между ними 9 кварталов.
 // Юго-западный квартал отдан под стройплощадку ПЗ 12–16 (ConstructionSiteBuilder).
+// Тротуары: у каждой улицы с обеих сторон плита 0.15 м — бордюрный камень и плитка 3 м (SidewalkBuilder),
+// углы у перекрёстков скруглены, у «зебр» пандусы; внутри кварталов газон. От перекрёстка (40; −40) дорога
+// идёт к вокзалу, от (−40; 40) — к аэродрому (TransitHubBuilder); по ним ездят маршруты Path_Station/Path_Airport.
+// Batch: -executeMethod CitySceneBuilder.BuildBatch (префабы и только сцена 02_City).
 public static class CitySceneBuilder
 {
     public const string SceneName = "02_City";
@@ -16,10 +22,13 @@ public static class CitySceneBuilder
     private const float LaneOffset = 3f;       // смещение полосы от осевой (правостороннее движение)
     private const float CityHalf = 100f;
     private const float PathEnd = 104f;        // машины появляются и исчезают внутри «тоннелей» на краю
-    private const float PadHeight = 0.15f;     // высота тротуарной плиты квартала
+    private const float PadHeight = SidewalkSlab.Height;   // высота тротуара (бордюр 0.15 м)
     private const float RoadY = 0.03f;
-    private const float StopDistance = 12.5f;  // от центра перекрёстка до точки остановки машины
-    private const float CrosswalkOffset = 8f;  // от центра перекрёстка до середины «зебры»
+    private const float StopDistance = 14.8f;  // от центра перекрёстка до точки остановки машины (перед стоп-линией 12.6)
+    private const float CrosswalkOffset = RoadMarkings.ZebraOffset;  // от центра перекрёстка до середины «зебры»
+    private const float WalkLine = RoadHalfWidth + SidewalkSlab.CurbWidth + 1.35f;  // середина плиточной части тротуара от оси дороги
+    private const float TreeInset = 4.2f;      // деревья — в газоне за тротуаром
+    private const float LampSpacing = 16f;
 
     private static readonly float[] BlockMin = { -100f, -34f, 46f };
     private static readonly float[] BlockMax = { -46f, 34f, 100f };
@@ -32,12 +41,34 @@ public static class CitySceneBuilder
     private static Material[] leaves;
     private static Material[] buildingMaterials;
 
+    // Префабы и только сцена 02_City (01 и 03 не пересобираются). Код выхода 0 — успех.
+    public static void BuildBatch()
+    {
+        bool ok = false;
+        try
+        {
+            ProjectSetup.Apply();
+            EnsureFolders();
+            PrefabFactory.BuildAll();
+            Build();
+            AssetDatabase.SaveAssets();
+            ok = true;
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogException(exception);
+        }
+        EditorApplication.Exit(ok ? 0 : 1);
+    }
+
     public static void Build()
     {
         Scene scene = NewScene();
+        StreetPrefabs.BuildAll();   // фонарь, урна, указатели: заготовки сохраняются в префабы и удаляются из сцены
         random = new System.Random(2025);
         signalNS = new TrafficLight[2, 2];
         signalEW = new TrafficLight[2, 2];
+        keepOut = null;
         CreateMaterials();
 
         OutdoorLighting();
@@ -53,6 +84,8 @@ public static class CitySceneBuilder
         BuildStation(s);
         BuildRunway(s);
         BuildSiteSidewalks(s);
+        TransitHubBuilder.Build(1, s, asphalt, lineMaterial);    // подъезд и площадь вокзала
+        TransitHubBuilder.Build(-1, s, asphalt, lineMaterial);   // подъезд и площадь аэропорта
         MakeStatic(staticRoot);
 
         // --- Стройплощадка с техникой (ПЗ 12–16) ---
@@ -78,7 +111,7 @@ public static class CitySceneBuilder
             "Мышь — обзор,  WASD — ходьба,  Shift — бег,  Space — прыжок\n" +
             "Esc — освободить курсор, щелчок — снова захватить\n" +
             "Портал в комнату — фиолетовая арка на площади\n" +
-            "Вокзал с поездом — на юге, аэродром — на севере\n" +
+            "Вокзал с поездом — на юге (дорога x = 40), аэродром — на севере (дорога x = −40)\n" +
             "Стройплощадка — юго-западный квартал, ворота с дороги у перекрёстка (−40; −40)\n" +
             "Подойдите к машине: E — сесть, в машине E — выйти\n" +
             "C — включить/выключить отправку телеметрии в облако");
@@ -102,6 +135,7 @@ public static class CitySceneBuilder
         metal = Mat("Metal", C(90, 95, 100));
         glassBand = Mat("WindowBand", C(60, 85, 110));
         lampGlow = Glow("StreetLampGlow", C(255, 240, 200), new Color(1f, 0.9f, 0.6f));
+        SidewalkBuilder.CreateMaterials();
         leaves = new Material[]
         {
             Mat("Leaves_A", C(60, 130, 60)),
@@ -141,6 +175,8 @@ public static class CitySceneBuilder
         Transform roads = Empty("Roads", parent, Vector3.zero).transform;
         float length = CityHalf * 2f;
         float width = RoadHalfWidth * 2f;
+        Material tunnel = Mat("Tunnel", C(40, 40, 45));
+        MeshBatch markings = new MeshBatch(1);
 
         for (int i = 0; i < 2; i++)
         {
@@ -158,18 +194,18 @@ public static class CitySceneBuilder
                     new Vector3(x1 - x0, 0.04f, width), asphalt, false);
             }
 
-            // Прерывистая осевая линия (кроме зон перекрёстков).
-            for (float p = -CityHalf + 3f; p < CityHalf; p += 8f)
+            // Разметка: по три участка на каждой дороге (край города — перекрёсток — перекрёсток — край).
+            float[] stops = { -CityHalf, -RoadCenter, RoadCenter, CityHalf };
+            for (int k = 0; k < 3; k++)
             {
-                if (Mathf.Abs(Mathf.Abs(p) - RoadCenter) < 12f) continue;
-                Box("Dash", roads, new Vector3(c, RoadY + 0.005f, p), new Vector3(0.18f, 0.02f, 3f), lineMaterial, false);
-                Box("Dash", roads, new Vector3(p, RoadY + 0.005f, c), new Vector3(3f, 0.02f, 0.18f), lineMaterial, false);
+                RoadMarkings.Segment(markings, true, c, stops[k], stops[k + 1], k > 0, k < 2);
+                RoadMarkings.Segment(markings, false, c, stops[k], stops[k + 1], k > 0, k < 2);
             }
 
-            // «Тоннели» на краях города: в них появляются и исчезают машины.
-            Material tunnel = Mat("Tunnel", C(40, 40, 45));
-            Box("Tunnel", roads, new Vector3(c, 2.5f, CityHalf + 4.5f), new Vector3(width + 2f, 5f, 9f), tunnel, false);
-            Box("Tunnel", roads, new Vector3(c, 2.5f, -CityHalf - 4.5f), new Vector3(width + 2f, 5f, 9f), tunnel, false);
+            // «Тоннели» на краях города: в них появляются и исчезают машины. Юг дороги x = 40 ведёт к вокзалу,
+            // север дороги x = −40 — к аэродрому, там тоннелей нет.
+            if (i == 0) Box("Tunnel", roads, new Vector3(c, 2.5f, -CityHalf - 4.5f), new Vector3(width + 2f, 5f, 9f), tunnel, false);
+            if (i == 1) Box("Tunnel", roads, new Vector3(c, 2.5f, CityHalf + 4.5f), new Vector3(width + 2f, 5f, 9f), tunnel, false);
             Box("Tunnel", roads, new Vector3(CityHalf + 4.5f, 2.5f, c), new Vector3(9f, 5f, width + 2f), tunnel, false);
             Box("Tunnel", roads, new Vector3(-CityHalf - 4.5f, 2.5f, c), new Vector3(9f, 5f, width + 2f), tunnel, false);
         }
@@ -179,18 +215,10 @@ public static class CitySceneBuilder
         {
             for (int iz = 0; iz < 2; iz++)
             {
-                float cx = ix == 0 ? -RoadCenter : RoadCenter;
-                float cz = iz == 0 ? -RoadCenter : RoadCenter;
-                for (int k = 0; k < 5; k++)
-                {
-                    float offset = -4.8f + k * 2.4f;
-                    Box("Zebra", roads, new Vector3(cx + offset, RoadY + 0.005f, cz - CrosswalkOffset), new Vector3(0.7f, 0.02f, 3f), lineMaterial, false);
-                    Box("Zebra", roads, new Vector3(cx + offset, RoadY + 0.005f, cz + CrosswalkOffset), new Vector3(0.7f, 0.02f, 3f), lineMaterial, false);
-                    Box("Zebra", roads, new Vector3(cx - CrosswalkOffset, RoadY + 0.005f, cz + offset), new Vector3(3f, 0.02f, 0.7f), lineMaterial, false);
-                    Box("Zebra", roads, new Vector3(cx + CrosswalkOffset, RoadY + 0.005f, cz + offset), new Vector3(3f, 0.02f, 0.7f), lineMaterial, false);
-                }
+                RoadMarkings.Zebras(markings, ix == 0 ? -RoadCenter : RoadCenter, iz == 0 ? -RoadCenter : RoadCenter);
             }
         }
+        markings.Bake("RoadMarkings", roads, new[] { lineMaterial });
     }
 
     // ---------- Кварталы ----------
@@ -208,9 +236,10 @@ public static class CitySceneBuilder
                 float z0 = BlockMin[iz], z1 = BlockMax[iz];
                 Transform block = Empty("Block_" + ix + "_" + iz, parent, Vector3.zero).transform;
 
-                // Плита квартала: её края служат тротуаром.
-                Box("Pad", block, new Vector3((x0 + x1) * 0.5f, PadHeight * 0.5f, (z0 + z1) * 0.5f),
-                    new Vector3(x1 - x0, PadHeight, z1 - z0), padMaterial);
+                // Плита квартала: по краям у дорог — тротуар с бордюром, внутри газон.
+                SidewalkSlab slab = BlockSlab(ix, iz);
+                SidewalkBuilder.Build(slab, block);
+                SidewalkBuilder.Furniture(slab, block, LampSpacing, KeepOut(), 2.5f);
 
                 const float inset = 6f;
                 float ux0 = x0 + inset, ux1 = x1 - inset;
@@ -241,12 +270,79 @@ public static class CitySceneBuilder
                     }
                 }
 
-                PlaceStreetFurniture(block, x0, x1, z0, z1);
+                PlaceStreetTrees(block, x0, x1, z0, z1);
             }
         }
     }
 
-    // Тротуары вдоль забора стройплощадки (на месте краёв квартала) с разрывом под въезд.
+    // Описание плиты квартала (ix, iz): стороны у дорог — тротуар, у края города — бордюр на газон.
+    // Углы у перекрёстков скруглены, на обеих сторонах угла — пандус под «зебру» (2…5 м от угла).
+    // Южная сторона среднего южного квартала выходит на площадь вокзала, северная среднего северного — к аэропорту.
+    private static SidewalkSlab BlockSlab(int ix, int iz)
+    {
+        SidewalkSlab s = new SidewalkSlab("Block_" + ix + "_" + iz, BlockMin[ix], BlockMax[ix], BlockMin[iz], BlockMax[iz])
+        {
+            padName = "Pad",
+            band = 3f,
+            interior = ix == 1 && iz == 1 ? SidewalkSlab.Plaza : SidewalkSlab.Lawn
+        };
+        bool[] road = new bool[4];
+        for (int side = 0; side < 4; side++)
+        {
+            float coord = side == 0 ? s.z0 : side == 1 ? s.x1 : side == 2 ? s.z1 : s.x0;
+            road[side] = Mathf.Abs(coord) < CityHalf - 1f;
+            if (road[side]) s.Road(side);
+        }
+        if (ix == 1 && iz == 0) s.Edge(0, s.x0, -31f).Road(0, -28.3f, s.x1).Round(1);       // к вокзалу
+        else if (ix == 1 && iz == 2) s.Road(2, s.x0, 28.3f).Edge(2, 31f, s.x1).Round(3);    // к аэропорту
+        else if (ix == 2 && iz == 0) s.Edge(0, 49f, s.x1);                                   // тротуар подъезда к вокзалу
+        else if (ix == 0 && iz == 2) s.Edge(2, s.x0, -49f);                                  // тротуар подъезда к аэропорту
+        for (int side = 0; side < 4; side++)
+        {
+            if (!road[side] && s.road[side].Count == 0 && s.edge[side].Count == 0) s.Edge(side);
+        }
+        // Угол k лежит между сторонами k (юг/восток/север/запад по кругу) — скругляем, если обе стороны у дорог города.
+        int[,] sidesOfCorner = { { 0, 3 }, { 0, 1 }, { 2, 1 }, { 2, 3 } };
+        for (int corner = 0; corner < 4; corner++)
+        {
+            int a = sidesOfCorner[corner, 0], b = sidesOfCorner[corner, 1];
+            if (!road[a] || !road[b]) continue;
+            s.Round(corner);
+            float ax = corner == 0 || corner == 3 ? s.x0 + 3.5f : s.x1 - 3.5f;
+            float az = corner == 0 || corner == 1 ? s.z0 + 3.5f : s.z1 - 3.5f;
+            s.Notch(a, ax).Notch(b, az);
+        }
+        return s;
+    }
+
+    // Места, где не ставятся фонари и урны: светофорные столбы, указатели, стенд механизма.
+    private static List<Vector3> keepOut;
+
+    private static List<Vector3> KeepOut()
+    {
+        if (keepOut != null) return keepOut;
+        keepOut = TransitHubBuilder.SignPoints();
+        for (int ix = 0; ix < 2; ix++)
+        {
+            for (int iz = 0; iz < 2; iz++)
+            {
+                Vector3 c = new Vector3(ix == 0 ? -RoadCenter : RoadCenter, 0f, iz == 0 ? -RoadCenter : RoadCenter);
+                foreach (Vector3 o in SignalPosts) keepOut.Add(c + o);
+            }
+        }
+        return keepOut;
+    }
+
+    // Светофорные столбы относительно центра перекрёстка: справа от подъезжающей машины, у стоп-линии,
+    // в 0.5 м от края дороги (позади «зебры» и пандуса).
+    private static readonly Vector3[] SignalPosts =
+    {
+        new Vector3(6.5f, 0f, -12.8f), new Vector3(-6.5f, 0f, 12.8f), new Vector3(-12.8f, 0f, -6.5f), new Vector3(12.8f, 0f, 6.5f)
+    };
+
+    // Тротуары вдоль забора стройплощадки (на месте краёв квартала) с разрывом под въезд: 2 м (бордюр и плитка),
+    // скругление угла у перекрёстка (−40; −40) и пандусы под «зебры». Плиты Sidewalk_E (под стендом механизма)
+    // и Sidewalk_N_* сохраняют прежние границы — меняется только вид и угол у перекрёстка.
     private static void BuildSiteSidewalks(Transform parent)
     {
         Transform walks = Empty("SiteSidewalks", parent, Vector3.zero).transform;
@@ -256,17 +352,23 @@ public static class CitySceneBuilder
         float gateCenter = ConstructionSiteBuilder.Origin.x + ConstructionSiteBuilder.GateLocalX;
         float gateMin = gateCenter - ConstructionSiteBuilder.GateWidth * 0.5f;
         float gateMax = gateCenter + ConstructionSiteBuilder.GateWidth * 0.5f;
-        float depth = roadEdge - fenceZ;
-        float zMid = (roadEdge + fenceZ) * 0.5f;
+        float crossing = -RoadCenter - CrosswalkOffset;     // −49.5: «зебры» у угла площадки
 
-        // Северная сторона: от края квартала (x = −100) до ворот и от ворот до угла.
-        Box("Sidewalk_N_W", walks, new Vector3((BlockMin[0] + gateMin) * 0.5f, PadHeight * 0.5f, zMid),
-            new Vector3(gateMin - BlockMin[0], PadHeight, depth), padMaterial);
-        Box("Sidewalk_N_E", walks, new Vector3((gateMax + roadEdge) * 0.5f, PadHeight * 0.5f, zMid),
-            new Vector3(roadEdge - gateMax, PadHeight, depth), padMaterial);
-        // Восточная сторона вдоль дороги x = −40.
-        Box("Sidewalk_E", walks, new Vector3((fenceX + roadEdge) * 0.5f, PadHeight * 0.5f, (BlockMin[0] + fenceZ) * 0.5f),
-            new Vector3(roadEdge - fenceX, PadHeight, fenceZ - BlockMin[0]), padMaterial);
+        SidewalkSlab northWest = new SidewalkSlab("N_W", BlockMin[0], gateMin, fenceZ, roadEdge) { band = 2f, interior = SidewalkSlab.Tiles };
+        northWest.Road(2).Edge(0).Edge(1).Edge(3);
+        SidewalkSlab northEast = new SidewalkSlab("N_E", gateMax, roadEdge, fenceZ, roadEdge) { band = 2f, interior = SidewalkSlab.Tiles };
+        northEast.Road(2).Road(1).Edge(0, gateMax, fenceX).Edge(3).Round(2).Notch(2, crossing);
+        SidewalkSlab east = new SidewalkSlab("E", fenceX, roadEdge, BlockMin[0], fenceZ) { band = 2f, interior = SidewalkSlab.Tiles };
+        east.Road(1).Edge(3).Edge(0).Notch(1, crossing);
+
+        // Стенд механизма стоит на восточном тротуаре (z ≈ −60): рядом с ним фонарей нет.
+        List<Vector3> keep = new List<Vector3>(KeepOut()) { MechanismStandBuilder.StandPosition };
+        foreach (SidewalkSlab slab in new[] { northWest, northEast, east })
+        {
+            Transform t = Empty("Sidewalk_" + slab.name, walks, Vector3.zero).transform;
+            SidewalkBuilder.Build(slab, t);
+            SidewalkBuilder.Furniture(slab, t, LampSpacing, keep, slab == east ? 11f : 2.5f);
+        }
     }
 
     // Здание: коробка с BoxCollider, надстройка на крыше и «ленты» окон (без коллайдеров).
@@ -308,25 +410,18 @@ public static class CitySceneBuilder
         }
     }
 
-    // Деревья и фонари вдоль тех сторон квартала, которые выходят на дорогу.
-    private static void PlaceStreetFurniture(Transform parent, float x0, float x1, float z0, float z1)
+    // Деревья в газоне за тротуаром вдоль тех сторон квартала, которые выходят на дорогу.
+    private static void PlaceStreetTrees(Transform parent, float x0, float x1, float z0, float z1)
     {
-        const float treeInset = 3.4f;
-        const float lampInset = 0.8f;
-        int index = 0;
-
         for (float x = x0 + 8f; x < x1 - 7f; x += 13f)
         {
-            if (z0 > -CityHalf + 1f) { MakeTree(parent, new Vector3(x, PadHeight, z0 + treeInset)); if (index % 2 == 0) MakeLamp(parent, new Vector3(x + 6.5f, PadHeight, z0 + lampInset)); }
-            if (z1 < CityHalf - 1f) { MakeTree(parent, new Vector3(x, PadHeight, z1 - treeInset)); if (index % 2 == 0) MakeLamp(parent, new Vector3(x + 6.5f, PadHeight, z1 - lampInset)); }
-            index++;
+            if (z0 > -CityHalf + 1f) MakeTree(parent, new Vector3(x, PadHeight, z0 + TreeInset));
+            if (z1 < CityHalf - 1f) MakeTree(parent, new Vector3(x, PadHeight, z1 - TreeInset));
         }
-        index = 0;
         for (float z = z0 + 8f; z < z1 - 7f; z += 13f)
         {
-            if (x0 > -CityHalf + 1f) { MakeTree(parent, new Vector3(x0 + treeInset, PadHeight, z)); if (index % 2 == 0) MakeLamp(parent, new Vector3(x0 + lampInset, PadHeight, z + 6.5f)); }
-            if (x1 < CityHalf - 1f) { MakeTree(parent, new Vector3(x1 - treeInset, PadHeight, z)); if (index % 2 == 0) MakeLamp(parent, new Vector3(x1 - lampInset, PadHeight, z + 6.5f)); }
-            index++;
+            if (x0 > -CityHalf + 1f) MakeTree(parent, new Vector3(x0 + TreeInset, PadHeight, z));
+            if (x1 < CityHalf - 1f) MakeTree(parent, new Vector3(x1 - TreeInset, PadHeight, z));
         }
     }
 
@@ -360,10 +455,7 @@ public static class CitySceneBuilder
 
     private static void MakeLamp(Transform parent, Vector3 position)
     {
-        GameObject root = Empty("Lamp", parent, position);
-        Cyl("Pole", root.transform, new Vector3(0f, 2.5f, 0f), 0.14f, 5f, metal, ColCapsule);
-        Sph("Head", root.transform, new Vector3(0f, 5.1f, 0f), 0.45f, lampGlow, false);
-        AddCullLod(root, 0.015f);
+        SidewalkBuilder.Instance(StreetPrefabs.Lamp, parent, position, Quaternion.identity);
     }
 
     // ---------- Площадь ----------
@@ -371,8 +463,9 @@ public static class CitySceneBuilder
     private static void BuildPlaza(Transform parent)
     {
         Transform plaza = Empty("Plaza", parent, Vector3.zero).transform;
-        float size = BlockMax[1] - BlockMin[1];
-        Box("Pad", plaza, new Vector3(0f, PadHeight * 0.5f, 0f), new Vector3(size, PadHeight, size), plazaMaterial);
+        SidewalkSlab slab = BlockSlab(1, 1);   // брусчатка внутри, по краям тротуар с бордюром, как у кварталов
+        SidewalkBuilder.Build(slab, plaza);
+        SidewalkBuilder.Furniture(slab, plaza, LampSpacing, KeepOut(), 2.5f);
 
         // Фонтан в центре.
         Material stone = Mat("FountainStone", C(150, 150, 155));
@@ -388,17 +481,32 @@ public static class CitySceneBuilder
         Box("Bench", plaza, new Vector3(-8f, PadHeight + 0.23f, 0f), new Vector3(0.7f, 0.46f, 2.6f), wood);
         Box("Bench", plaza, new Vector3(0f, PadHeight + 0.23f, -8f), new Vector3(2.6f, 0.46f, 0.7f), wood);
 
+        // Деревья площади — в газонных вставках с низким бордюром (одним мешем на все вставки).
+        List<Vector3> trees = new List<Vector3>();
         float[] corner = { -26f, 26f };
         for (int i = 0; i < 2; i++)
         {
             for (int j = 0; j < 2; j++)
             {
-                MakeTree(plaza, new Vector3(corner[i], PadHeight, corner[j]));
+                trees.Add(new Vector3(corner[i], PadHeight, corner[j]));
                 MakeLamp(plaza, new Vector3(corner[i] * 0.5f, PadHeight, corner[j] * 0.5f));
             }
-            MakeTree(plaza, new Vector3(corner[i], PadHeight, 0f));
+            trees.Add(new Vector3(corner[i], PadHeight, 0f));
         }
-        MakeTree(plaza, new Vector3(0f, PadHeight, -27f));
+        trees.Add(new Vector3(0f, PadHeight, -27f));
+        MeshBatch inserts = new MeshBatch(2);
+        foreach (Vector3 t in trees)
+        {
+            MakeTree(plaza, t);
+            const float half = 1.2f, rim = 0.12f, top = PadHeight + 0.06f;
+            inserts.TopRect(0, t.x - half, t.x + half, t.z - half, t.z + half, PadHeight + 0.004f, 4f);
+            Matrix4x4 m = Matrix4x4.identity;
+            inserts.Box(1, m, new Vector3(t.x, (PadHeight + top) * 0.5f, t.z - half), new Vector3(half * 2f + rim, top - PadHeight, rim));
+            inserts.Box(1, m, new Vector3(t.x, (PadHeight + top) * 0.5f, t.z + half), new Vector3(half * 2f + rim, top - PadHeight, rim));
+            inserts.Box(1, m, new Vector3(t.x - half, (PadHeight + top) * 0.5f, t.z), new Vector3(rim, top - PadHeight, half * 2f - rim));
+            inserts.Box(1, m, new Vector3(t.x + half, (PadHeight + top) * 0.5f, t.z), new Vector3(rim, top - PadHeight, half * 2f - rim));
+        }
+        inserts.Bake("TreeInserts", plaza, new[] { Mat("Lawn", C(98, 146, 74)), StreetTextures.Curb() });
     }
 
     // ---------- Светофоры ----------
@@ -421,10 +529,10 @@ public static class CitySceneBuilder
                 Transform n = node.transform;
 
                 // Столб стоит справа от подъезжающей машины и «смотрит» ей навстречу.
-                TrafficLight northbound = Post(n, new Vector3(6.5f, PadHeight, -10.5f), 180f, housing, off, red, yellow, green);
-                TrafficLight southbound = Post(n, new Vector3(-6.5f, PadHeight, 10.5f), 0f, housing, off, red, yellow, green);
-                TrafficLight eastbound = Post(n, new Vector3(-10.5f, PadHeight, -6.5f), 270f, housing, off, red, yellow, green);
-                TrafficLight westbound = Post(n, new Vector3(10.5f, PadHeight, 6.5f), 90f, housing, off, red, yellow, green);
+                TrafficLight northbound = Post(n, SignalPosts[0] + Vector3.up * PadHeight, 180f, housing, off, red, yellow, green);
+                TrafficLight southbound = Post(n, SignalPosts[1] + Vector3.up * PadHeight, 0f, housing, off, red, yellow, green);
+                TrafficLight eastbound = Post(n, SignalPosts[2] + Vector3.up * PadHeight, 270f, housing, off, red, yellow, green);
+                TrafficLight westbound = Post(n, SignalPosts[3] + Vector3.up * PadHeight, 90f, housing, off, red, yellow, green);
 
                 TrafficLightController controller = node.AddComponent<TrafficLightController>();
                 controller.groupA = new TrafficLight[] { northbound, southbound };
@@ -503,24 +611,13 @@ public static class CitySceneBuilder
             pools[i].prefab = PrefabFactory.Cars[i];
         }
 
-        float nearStop = RoadCenter - StopDistance;   // 27.5 — стоп-линия перед «дальним» перекрёстком
-        float farStop = RoadCenter + StopDistance;    // 52.5 — перед «ближним»
+        float nearStop = RoadCenter - StopDistance;   // 25.2 — стоп-линия перед «дальним» перекрёстком
+        float farStop = RoadCenter + StopDistance;    // 54.8 — перед «ближним»
 
+        // Дороги запад–восток: на восток по z = c − 3, на запад по z = c + 3 — сквозь оба перекрёстка.
         for (int i = 0; i < 2; i++)
         {
             float c = i == 0 ? -RoadCenter : RoadCenter;
-
-            // Дорога север–юг: на север едем по правой полосе (x = c + 3), на юг — по x = c - 3.
-            float xn = c + LaneOffset;
-            float xs = c - LaneOffset;
-            WaypointPath north = Path(traffic, "Path_NS" + i + "_North", false, 0f,
-                new Vector3[] { R(xn, -PathEnd), R(xn, -farStop), R(xn, nearStop), R(xn, PathEnd) },
-                new TrafficLight[] { null, signalNS[i, 0], signalNS[i, 1], null });
-            WaypointPath south = Path(traffic, "Path_NS" + i + "_South", false, 0f,
-                new Vector3[] { R(xs, PathEnd), R(xs, farStop), R(xs, -nearStop), R(xs, -PathEnd) },
-                new TrafficLight[] { null, signalNS[i, 1], signalNS[i, 0], null });
-
-            // Дорога запад–восток: на восток по z = c - 3, на запад по z = c + 3.
             float ze = c - LaneOffset;
             float zw = c + LaneOffset;
             WaypointPath east = Path(traffic, "Path_EW" + i + "_East", false, 0f,
@@ -529,22 +626,43 @@ public static class CitySceneBuilder
             WaypointPath west = Path(traffic, "Path_EW" + i + "_West", false, 0f,
                 new Vector3[] { R(PathEnd, zw), R(farStop, zw), R(-nearStop, zw), R(-PathEnd, zw) },
                 new TrafficLight[] { null, signalEW[1, i], signalEW[0, i], null });
+            ThroughSpawner(east, pools, 3);
+            ThroughSpawner(west, pools, 3);
+        }
 
-            ThroughSpawner(north, pools);
-            ThroughSpawner(south, pools);
-            ThroughSpawner(east, pools);
-            ThroughSpawner(west, pools);
+        // Дороги север–юг: x = 40 на юге упирается в площадь вокзала, x = −40 на севере — в площадь аэропорта.
+        // Поэтому сквозных путей север–юг нет: прямо по этим полосам ездят до вокзала/аэропорта и обратно
+        // (те же полосы и стоп-линии, что у прежних Path_NS*), плюс маршруты с правым поворотом с дорог запад–восток.
+        foreach (int sign in new[] { 1, -1 })
+        {
+            string target = sign > 0 ? "Station" : "Airport";
+            WaypointPath straight = Path(traffic, "Path_" + target, false, 6f,
+                Hub(sign, new[] { Hp(sign, RoadCenter - LaneOffset, PathEnd), Hp(sign, RoadCenter - LaneOffset, farStop), Hp(sign, RoadCenter - LaneOffset, -nearStop) },
+                    new[] { Hp(sign, RoadCenter + LaneOffset, -farStop), Hp(sign, RoadCenter + LaneOffset, nearStop), Hp(sign, RoadCenter + LaneOffset, PathEnd) }),
+                HubStops(new[] { null, Ns(sign, 1, 1), Ns(sign, 1, 0) }, new[] { Ns(sign, 1, 0), Ns(sign, 1, 1), null }));
+            ThroughSpawner(straight, pools, 4);
+
+            // С дороги z = −40 (для аэропорта — z = 40): прямо через ближний перекрёсток, направо на подъезд;
+            // обратно — с подъезда направо на ту же дорогу, дальше в тоннель. Повороты только направо:
+            // поперечный поток в это время стоит на красном, новых пересечений траекторий на перекрёстке нет.
+            float lane = -RoadCenter - LaneOffset;   // z = −43 — полоса на восток
+            WaypointPath turning = Path(traffic, "Path_" + target + "_Turn", false, 6f,
+                Hub(sign, new[] { Hp(sign, -PathEnd, lane), Hp(sign, -farStop, lane), Hp(sign, nearStop, lane), Hp(sign, RoadCenter - LaneOffset, lane) },
+                    new[] { Hp(sign, RoadCenter + LaneOffset, -farStop), Hp(sign, RoadCenter + LaneOffset, lane), Hp(sign, PathEnd, lane) }),
+                HubStops(new[] { null, Ew(sign, 0, 0), Ew(sign, 1, 0), null }, new[] { Ns(sign, 1, 0), null, null }));
+            ThroughSpawner(turning, pools, 2);
+            turning.GetComponent<CarSpawner>().spawnInterval = Rand(11f, 15f);
         }
 
         // Кольцевой маршрут вокруг площади по часовой стрелке — только правые повороты.
-        float lane = RoadCenter - LaneOffset; // 37
+        float ringLane = RoadCenter - LaneOffset; // 37
         WaypointPath ring = Path(traffic, "Path_Ring", true, 5f,
             new Vector3[]
             {
-                R(-lane, nearStop), R(-lane, lane),
-                R(nearStop, lane), R(lane, lane),
-                R(lane, -nearStop), R(lane, -lane),
-                R(-nearStop, -lane), R(-lane, -lane)
+                R(-ringLane, nearStop), R(-ringLane, ringLane),
+                R(nearStop, ringLane), R(ringLane, ringLane),
+                R(ringLane, -nearStop), R(ringLane, -ringLane),
+                R(-nearStop, -ringLane), R(-ringLane, -ringLane)
             },
             new TrafficLight[]
             {
@@ -559,14 +677,45 @@ public static class CitySceneBuilder
         ringSpawner.initialCount = 4;
     }
 
-    private static void ThroughSpawner(WaypointPath path, ObjectPool[] pools)
+    // Точка пути в координатах вокзала (для аэропорта — повёрнутая на 180°).
+    private static Vector3 Hp(int sign, float x, float z)
+    {
+        return TransitHubBuilder.P(sign, x, RoadY, z);
+    }
+
+    // Путь «туда» + петля по площади (въезд, разворот у здания, выезд) + путь «обратно».
+    private static Vector3[] Hub(int sign, Vector3[] there, Vector3[] back)
+    {
+        float x = RoadCenter - LaneOffset, xOut = RoadCenter + LaneOffset;
+        List<Vector3> points = new List<Vector3>(there)
+        {
+            Hp(sign, x, TransitHubBuilder.InLaneZ), Hp(sign, -12f, TransitHubBuilder.InLaneZ), Hp(sign, -17f, -102.6f),
+            Hp(sign, -22.4f, -106.5f), Hp(sign, -17f, -110.6f), Hp(sign, -12f, TransitHubBuilder.OutLaneZ), Hp(sign, xOut, TransitHubBuilder.OutLaneZ)
+        };
+        points.AddRange(back);
+        return points.ToArray();
+    }
+
+    private static TrafficLight[] HubStops(TrafficLight[] there, TrafficLight[] back)
+    {
+        List<TrafficLight> stops = new List<TrafficLight>(there);
+        for (int i = 0; i < 7; i++) stops.Add(null);
+        stops.AddRange(back);
+        return stops.ToArray();
+    }
+
+    // Светофор перекрёстка (ix, iz) в координатах вокзала; для аэропорта — симметричный перекрёсток.
+    private static TrafficLight Ns(int sign, int ix, int iz) { return sign > 0 ? signalNS[ix, iz] : signalNS[1 - ix, 1 - iz]; }
+    private static TrafficLight Ew(int sign, int ix, int iz) { return sign > 0 ? signalEW[ix, iz] : signalEW[1 - ix, 1 - iz]; }
+
+    private static void ThroughSpawner(WaypointPath path, ObjectPool[] pools, int maxActive)
     {
         CarSpawner spawner = path.gameObject.AddComponent<CarSpawner>();
         spawner.path = path;
         spawner.pools = pools;
         spawner.spawnInterval = Rand(6f, 9f);
         spawner.intervalRandom = 3f;
-        spawner.maxActive = 3;
+        spawner.maxActive = maxActive;
         spawner.firstSpawnDelay = Rand(0.5f, 5f);
     }
 
@@ -581,47 +730,63 @@ public static class CitySceneBuilder
             pools[i] = poolObject.AddComponent<ObjectPool>();
             pools[i].prefab = PrefabFactory.Pedestrians[i];
         }
+        ObjectPool a = pools[0], b = pools[pools.Length - 1];
 
+        // 1. Круг по брусчатке площади — без переходов.
         float p = PadHeight;
-        float r = RoadY;
-
-        // 1. Круг по площади — без переходов.
         WaypointPath plazaWalk = Path(root, "Walk_Plaza", true, 1.5f,
-            new Vector3[]
-            {
-                new Vector3(-31f, p, -31f), new Vector3(31f, p, -31f),
-                new Vector3(31f, p, 31f), new Vector3(-31f, p, 31f)
-            }, null);
-        Walkers(plazaWalk, pools[0], 5);
+            new Vector3[] { new Vector3(-28f, p, -28f), new Vector3(28f, p, -28f), new Vector3(28f, p, 28f), new Vector3(-28f, p, 28f) }, null);
+        Walkers(plazaWalk, a, 5);
 
-        // 2. Маршрут через восточную дорогу: два перехода. Пешеход идёт на зелёный
-        //    «параллельного» направления запад–восток (в это время поперечный поток стоит).
-        WaypointPath eastWalk = Path(root, "Walk_East", true, 1f,
-            new Vector3[]
-            {
-                new Vector3(32.5f, p, 32f), new Vector3(34.3f, r, 32f), new Vector3(45.7f, r, 32f), new Vector3(47.5f, p, 32f),
-                new Vector3(47.5f, p, -32f), new Vector3(45.7f, r, -32f), new Vector3(34.3f, r, -32f), new Vector3(32.5f, p, -32f)
-            },
-            new TrafficLight[]
-            {
-                signalEW[1, 1], null, null, null,
-                signalEW[1, 0], null, null, null
-            });
-        Walkers(eastWalk, pools[pools.Length - 1], 4);
+        // 2–5. Петли через дороги по середине тротуаров, переходы — только по «зебрам». Через дорогу север–юг
+        //      идём на зелёный направления запад–восток (поперечный поток стоит) и наоборот.
+        float inner = RoadCenter - WalkLine, outer = RoadCenter + WalkLine, cross = RoadCenter - CrosswalkOffset;
+        Walkers(Crossings(root, "Walk_East", true, inner, outer, cross, signalEW[1, 1], signalEW[1, 0]), b, 4);
+        Walkers(Crossings(root, "Walk_West", true, -inner, -outer, -cross, signalEW[0, 0], signalEW[0, 1]), a, 3);
+        Walkers(Crossings(root, "Walk_North", false, inner, outer, cross, signalNS[0, 1], signalNS[1, 1]), a, 4);
+        Walkers(Crossings(root, "Walk_South", false, -inner, -outer, -cross, signalNS[1, 0], signalNS[0, 0]), b, 3);
 
-        // 3. Маршрут через северную дорогу: идём на зелёный направления север–юг.
-        WaypointPath northWalk = Path(root, "Walk_North", true, 1f,
-            new Vector3[]
-            {
-                new Vector3(-32f, p, 32.5f), new Vector3(-32f, r, 34.3f), new Vector3(-32f, r, 45.7f), new Vector3(-32f, p, 47.5f),
-                new Vector3(32f, p, 47.5f), new Vector3(32f, r, 45.7f), new Vector3(32f, r, 34.3f), new Vector3(32f, p, 32.5f)
-            },
-            new TrafficLight[]
-            {
-                signalNS[0, 1], null, null, null,
-                signalNS[1, 1], null, null, null
-            });
-        Walkers(northWalk, pools[0], 4);
+        // 6–7. К входу вокзала и терминала по тротуару квартала и подъезда; туда и обратно — по разным
+        //      половинам тротуара (держась правой стороны), разворот у входа и у перекрёстка.
+        foreach (int sign in new[] { 1, -1 })
+        {
+            float xOut = RoadCenter + WalkLine - 0.45f, xBack = RoadCenter + WalkLine + 0.45f;
+            float zOut = TransitHubBuilder.FrontWalkZ + 0.15f, zBack = TransitHubBuilder.FrontWalkZ - 0.5f;
+            float start = -RoadCenter - 12f, end = TransitHubBuilder.EntranceX + 1f;
+            WaypointPath walk = Path(root, sign > 0 ? "Walk_Station" : "Walk_Airport", true, 0.4f,
+                new Vector3[]
+                {
+                    Wp(sign, xOut, start), Wp(sign, xOut, zOut), Wp(sign, end, zOut),
+                    Wp(sign, end, zBack), Wp(sign, xBack, zBack), Wp(sign, xBack, start)
+                }, null);
+            Walkers(walk, sign > 0 ? b : a, 3);
+        }
+    }
+
+    private static Vector3 Wp(int sign, float x, float z)
+    {
+        return TransitHubBuilder.P(sign, x, PadHeight, z);
+    }
+
+    // Петля с двумя переходами через дорогу x = ±40 (alongX = true, переходы на z = ±cross) или z = ±40.
+    // inner/outer — середина тротуара по обе стороны дороги; на переходе пешеход спускается по пандусу до асфальта.
+    private static WaypointPath Crossings(Transform root, string name, bool roadAlongZ, float inner, float outer, float cross,
+        TrafficLight first, TrafficLight second)
+    {
+        float p = PadHeight, r = RoadY;
+        float edgeIn = inner + Mathf.Sign(outer - inner) * (WalkLine - RoadHalfWidth);
+        float edgeOut = outer - Mathf.Sign(outer - inner) * (WalkLine - RoadHalfWidth);
+        float[,] raw =
+        {
+            { inner, p, cross }, { edgeIn, r, cross }, { edgeOut, r, cross }, { outer, p, cross },
+            { outer, p, -cross }, { edgeOut, r, -cross }, { edgeIn, r, -cross }, { inner, p, -cross }
+        };
+        Vector3[] points = new Vector3[8];
+        for (int i = 0; i < 8; i++)
+        {
+            points[i] = roadAlongZ ? new Vector3(raw[i, 0], raw[i, 1], raw[i, 2]) : new Vector3(-raw[i, 2], raw[i, 1], raw[i, 0]);
+        }
+        return Path(root, name, true, 1f, points, new TrafficLight[] { first, null, null, null, second, null, null, null });
     }
 
     private static void Walkers(WaypointPath path, ObjectPool pool, int count)

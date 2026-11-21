@@ -11,6 +11,8 @@ using UnityEngine;
 // WheelCollider) и скос кузова въезжают по нему, а не бьются о стенку. Внешний вид бордюров не меняется,
 // у дороги клин начинается ровно на уровне земли — ступеньки нет. Слой Default: трафик и пешеходы едут по
 // путям (CarAI реагирует только на TrafficObstacle), игрок просто поднимается по скату.
+// Скругления углов тротуаров (выпуклые MeshCollider «CurbCorner» из SidewalkBuilder) получают такие же фаски
+// по каждому отрезку дуги; пандусы у переходов фасок не требуют — их низ уже на уровне земли.
 public static class CurbChamferBuilder
 {
     public const string RootName = "CurbChamfers";
@@ -63,12 +65,55 @@ public static class CurbChamferBuilder
             count += Edge(root, slab, new Vector3(b.max.x, b.max.y, b.min.z), Vector3.forward, b.size.z, Vector3.right);
             count += Edge(root, slab, new Vector3(b.min.x, b.max.y, b.min.z), Vector3.forward, b.size.z, Vector3.left);
         }
+        int corners = 0;
+        foreach (MeshCollider corner in Object.FindObjectsOfType<MeshCollider>())
+        {
+            if (corner.name != SidewalkBuilder.CornerName || corner.sharedMesh == null) continue;
+            corners++;
+            count += CornerEdges(root, corner);
+        }
         GameObjectUtility.SetStaticEditorFlags(root.gameObject, StaticEditorFlags.BatchingStatic);
-        Debug.Log("CurbChamferBuilder: плит " + slabs.Count + ", фасок " + count);
+        Debug.Log("CurbChamferBuilder: плит " + slabs.Count + ", скруглений " + corners + ", фасок " + count);
+    }
+
+    // Скругление: верхний контур призмы (центр угла и точки дуги) обходится по кругу, каждый отрезок — как край плиты.
+    private static int CornerEdges(Transform root, MeshCollider corner)
+    {
+        List<Vector3> top = new List<Vector3>();
+        float maxY = float.MinValue;
+        Vector3[] vertices = corner.sharedMesh.vertices;
+        foreach (Vector3 v in vertices) maxY = Mathf.Max(maxY, corner.transform.TransformPoint(v).y);
+        foreach (Vector3 v in vertices)
+        {
+            Vector3 w = corner.transform.TransformPoint(v);
+            if (w.y < maxY - 0.01f) continue;
+            bool duplicate = false;
+            foreach (Vector3 t in top) if ((t - w).sqrMagnitude < 0.0001f) duplicate = true;
+            if (!duplicate) top.Add(w);
+        }
+        if (top.Count < 3) return 0;
+        Vector3 centroid = Vector3.zero;
+        foreach (Vector3 t in top) centroid += t;
+        centroid /= top.Count;
+        top.Sort((a, b) => Mathf.Atan2(a.z - centroid.z, a.x - centroid.x).CompareTo(Mathf.Atan2(b.z - centroid.z, b.x - centroid.x)));
+        int made = 0;
+        for (int i = 0; i < top.Count; i++)
+        {
+            Vector3 a = top[i], b = top[(i + 1) % top.Count];
+            Vector3 along = b - a;
+            along.y = 0f;
+            float length = along.magnitude;
+            if (length < 0.01f) continue;
+            along /= length;
+            Vector3 outward = new Vector3(along.z, 0f, -along.x);
+            if (Vector3.Dot(outward, (a + b) * 0.5f - centroid) < 0f) outward = -outward;
+            made += Edge(root, corner, a, along, length, outward);
+        }
+        return made;
     }
 
     // Край делится на отрезки, где снаружи — открытая земля; на каждый отрезок — одна фаска.
-    private static int Edge(Transform root, BoxCollider slab, Vector3 start, Vector3 along, float length, Vector3 outward)
+    private static int Edge(Transform root, Collider slab, Vector3 start, Vector3 along, float length, Vector3 outward)
     {
         int samples = Mathf.Max(1, Mathf.CeilToInt(length / SampleStep));
         float step = length / samples;
@@ -94,7 +139,7 @@ public static class CurbChamferBuilder
     }
 
     // Снаружи края — земля (плита Ground на y ≈ 0), а не соседняя плита, Terrain, здание или пусто.
-    private static bool OpenGround(Vector3 point, BoxCollider slab, out float y)
+    private static bool OpenGround(Vector3 point, Collider slab, out float y)
     {
         y = 0f;
         RaycastHit hit;
