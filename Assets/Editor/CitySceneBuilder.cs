@@ -799,61 +799,27 @@ public static class CitySceneBuilder
 
     // ---------- Вокзал и поезд ----------
 
-    private const float TrackZ = -125f;
+    private const float TrackZ = RailwayBuilder.TrackZ;
 
     private static void BuildStation(Transform parent)
     {
         Transform station = Empty("Station", parent, Vector3.zero).transform;
-        Material gravel = Mat("Gravel", C(110, 105, 100));
         Material concrete = Mat("Concrete", C(175, 175, 170));
         Material brick = Mat("StationWall", C(180, 110, 85));
 
-        Box("TrackBed", station, new Vector3(0f, 0.04f, TrackZ), new Vector3(680f, 0.08f, 3.6f), gravel, false);
-        Box("RailLeft", station, new Vector3(0f, 0.14f, TrackZ - 0.75f), new Vector3(680f, 0.14f, 0.12f), metal, false);
-        Box("RailRight", station, new Vector3(0f, 0.14f, TrackZ + 0.75f), new Vector3(680f, 0.14f, 0.12f), metal, false);
+        RailwayBuilder.BuildTrack(station);   // ось пути с изгибами, щебень, шпалы, рельсы
 
         Box("Platform", station, new Vector3(0f, 0.45f, TrackZ + 5f), new Vector3(72f, 0.9f, 6f), concrete);
         Box("PlatformRamp", station, new Vector3(0f, 0.2f, TrackZ + 9.5f), new Vector3(10f, 0.4f, 3f), concrete);
         Box("StationBuilding", station, new Vector3(-22f, 3.4f, TrackZ + 5.5f), new Vector3(16f, 5f, 4f), brick);
         Box("StationRoof", station, new Vector3(-22f, 6.1f, TrackZ + 5.5f), new Vector3(18f, 0.4f, 5.5f), metal, false);
-        Box("Canopy", station, new Vector3(14f, 4.2f, TrackZ + 5f), new Vector3(40f, 0.25f, 5f), metal, false);
-        for (int i = 0; i < 4; i++)
-        {
-            Cyl("CanopyPost", station, new Vector3(-3f + i * 11f, 2.5f, TrackZ + 6.8f), 0.25f, 3.3f, metal, ColCapsule);
-        }
+        RailwayBuilder.BuildPlatform(station, metal);   // линия безопасности, навес, скамьи
     }
 
+    // Локомотив и три вагона (TrainBuilder) по оси пути RailwayBuilder.Track; центр состава встаёт у середины платформы.
     private static void BuildTrain(Transform parent)
     {
-        Material locoPaint = Mat("TrainLoco", C(190, 45, 40));
-        Material wagonPaint = Mat("TrainWagon", C(60, 110, 160));
-        Material dark = Mat("TrainDark", C(40, 40, 45));
-
-        Vector3 stopPosition = new Vector3(0f, 0.2f, TrackZ);
-        GameObject stop = Empty("TrainStop", parent, stopPosition);
-
-        GameObject train = Empty("Train", parent, stopPosition);
-        train.transform.rotation = Quaternion.Euler(0f, 90f, 0f); // едет вдоль оси X, на восток
-        KinematicBody(train);
-
-        GameObject visuals = Empty("Visuals", train.transform, Vector3.zero);
-        float[] offsets = { 21f, 7f, -7f, -21f };
-        for (int i = 0; i < offsets.Length; i++)
-        {
-            bool loco = i == 0;
-            Transform unit = Empty(loco ? "Locomotive" : "Wagon" + i, visuals.transform, new Vector3(0f, 0f, offsets[i])).transform;
-            Box("Body", unit, new Vector3(0f, 2.2f, 0f), new Vector3(2.9f, 3.0f, 13f), loco ? locoPaint : wagonPaint);
-            Box("Roof", unit, new Vector3(0f, 3.82f, 0f), new Vector3(2.5f, 0.25f, 12.4f), dark, false);
-            Box("Windows", unit, new Vector3(0f, 2.75f, loco ? 4.5f : 0f), new Vector3(2.96f, 0.8f, loco ? 3f : 11f), glassBand, false);
-            Box("BogieFront", unit, new Vector3(0f, 0.4f, 4.2f), new Vector3(2.2f, 0.7f, 2.6f), dark, false);
-            Box("BogieRear", unit, new Vector3(0f, 0.4f, -4.2f), new Vector3(2.2f, 0.7f, 2.6f), dark, false);
-        }
-
-        TrainController controller = train.AddComponent<TrainController>();
-        controller.stationStop = stop.transform;
-        controller.visualsRoot = visuals;
-        controller.approachDistance = 300f;
-        controller.departDistance = 300f;
+        TrainBuilder.Build(parent, RailwayBuilder.Track, new Vector3(0f, RailwayBuilder.RailTop, TrackZ));
     }
 
     // ---------- Аэродром и самолёт ----------

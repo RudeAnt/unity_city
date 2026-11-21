@@ -3,6 +3,9 @@ using UnityEngine;
 // ПЗ 6–7, задание 2: поезд. Цикл: подъезжает к станции, плавно тормозит и встаёт точно у платформы,
 // стоит, плавно разгоняется и уезжает, затем через паузу приезжает снова.
 // Торможение считается по формуле v = sqrt(2·a·s): скорость падает до нуля ровно в точке остановки.
+// Состав идёт по пути (WaypointPath) с изгибами: каждый вагон стоит на расстоянии «пройдено − смещение вагона»,
+// его центр и поворот считаются по двум тележкам (хорда пути), поэтому на кривой вагоны поворачиваются
+// по одному, как у настоящего поезда. Колёсные пары крутятся со скоростью v / r.
 public class TrainController : MonoBehaviour
 {
     public Transform stationStop;         // точка, где должен встать центр поезда
@@ -19,6 +22,14 @@ public class TrainController : MonoBehaviour
     public float dwellTime = 8f;
     public float awayTime = 8f;
 
+    [Header("Состав на пути")]
+    [SerializeField] private WaypointPath track;          // ось пути; без него поезд едет по прямой transform.forward
+    [SerializeField] private Transform[] cars;            // локомотив и вагоны (начало координат — середина вагона на головке рельса)
+    [SerializeField] private float[] carOffsets;          // отставание середины вагона от центра поезда вдоль пути, м (локомотив — отрицательное)
+    [SerializeField] private float bogieHalfBase = 4.2f;  // половина базы вагона (от середины до шкворня тележки), м
+    [SerializeField] private Transform[] wheelsets;       // колёсные пары (ось вращения — локальная X)
+    [SerializeField] private float wheelRadius = 0.46f;   // радиус колеса по кругу катания, м
+
     private enum Phase { Arriving, Dwell, Departing, Away }
 
     private Phase phase;
@@ -27,13 +38,28 @@ public class TrainController : MonoBehaviour
     private float offset;   // положение вдоль пути относительно станции, м (отрицательное — ещё не доехал)
     private float speed;
     private float timer;
+    private float stopDistance;   // расстояние по пути до точки остановки, м
+    private float wheelAngle;
 
     public float CurrentSpeed { get { return speed; } }
+
+    // Вызывается сборщиком сцены (RailwayBuilder): путь, вагоны с их смещениями и колёсные пары.
+    public void Configure(WaypointPath newTrack, Transform[] newCars, float[] newOffsets, float newBogieHalfBase,
+        Transform[] newWheelsets, float newWheelRadius)
+    {
+        track = newTrack;
+        cars = newCars;
+        carOffsets = newOffsets;
+        bogieHalfBase = newBogieHalfBase;
+        wheelsets = newWheelsets;
+        wheelRadius = newWheelRadius;
+    }
 
     private void Start()
     {
         stopPosition = stationStop != null ? stationStop.position : transform.position;
         direction = transform.forward;
+        if (track != null) stopDistance = NearestDistance(track, stopPosition);
         BeginArrival();
     }
 
@@ -86,7 +112,8 @@ public class TrainController : MonoBehaviour
             }
         }
 
-        transform.position = stopPosition + direction * offset;
+        ApplyPosition();
+        SpinWheels(dt);
     }
 
     private void BeginArrival()
@@ -95,6 +122,56 @@ public class TrainController : MonoBehaviour
         speed = cruiseSpeed;
         phase = Phase.Arriving;
         if (visualsRoot != null) visualsRoot.SetActive(true);
-        transform.position = stopPosition + direction * offset;
+        ApplyPosition();
+    }
+
+    // Без пути — весь поезд сдвигается по прямой; с путём — каждый вагон ставится на хорду между своими тележками.
+    private void ApplyPosition()
+    {
+        if (track == null || cars == null)
+        {
+            transform.position = stopPosition + direction * offset;
+            return;
+        }
+        float center = stopDistance + offset;
+        for (int i = 0; i < cars.Length; i++)
+        {
+            if (cars[i] == null) continue;
+            float s = center - (carOffsets != null && i < carOffsets.Length ? carOffsets[i] : 0f);
+            Vector3 front = track.GetPoint(s + bogieHalfBase);
+            Vector3 rear = track.GetPoint(s - bogieHalfBase);
+            Vector3 forward = front - rear;
+            Quaternion rotation = forward.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(forward, Vector3.up) : cars[i].rotation;
+            cars[i].SetPositionAndRotation((front + rear) * 0.5f, rotation);
+        }
+    }
+
+    // Угол поворота колёс: путь / радиус (рад), колёсная пара вращается вокруг своей оси X.
+    private void SpinWheels(float dt)
+    {
+        if (wheelsets == null || wheelsets.Length == 0 || speed <= 0f) return;
+        wheelAngle = Mathf.Repeat(wheelAngle + speed * dt / Mathf.Max(0.05f, wheelRadius) * Mathf.Rad2Deg, 360f);
+        Quaternion spin = Quaternion.Euler(wheelAngle, 0f, 0f);
+        for (int i = 0; i < wheelsets.Length; i++)
+        {
+            if (wheelsets[i] != null) wheelsets[i].localRotation = spin;
+        }
+    }
+
+    // Расстояние по пути до ближайшей к точке позиции (перебор с шагом 0.25 м — один раз при старте).
+    private static float NearestDistance(WaypointPath path, Vector3 point)
+    {
+        float best = 0f;
+        float bestSqr = float.MaxValue;
+        for (float s = 0f; s <= path.Length; s += 0.25f)
+        {
+            float d = (path.GetPoint(s) - point).sqrMagnitude;
+            if (d < bestSqr)
+            {
+                bestSqr = d;
+                best = s;
+            }
+        }
+        return best;
     }
 }
