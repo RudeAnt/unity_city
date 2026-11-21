@@ -93,6 +93,10 @@ public static class ConstructionSiteBuilder
             }
         }
 
+        // --- Стенд «полупрозрачная машина» на тротуаре у забора (ПЗ 13–16). В manager.machines не входит:
+        //     телеметрия стенда — отдельный заход; посадка по E работает через MachineSeat.manager. ---
+        MechanismStandBuilder.Build(manager);
+
         // --- Цифровой двойник: сбор и отправка телеметрии (ПЗ 13–16) ---
         GameObject cloudObject = Empty("Cloud", siteRoot, Vector3.zero);
         TelemetryCollector collector = cloudObject.AddComponent<TelemetryCollector>();
