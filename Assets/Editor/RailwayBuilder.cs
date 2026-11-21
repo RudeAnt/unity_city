@@ -4,7 +4,9 @@ using static BuildKit;
 // Editor-инструмент, ПЗ 6–7 (задание 2): железная дорога у вокзала. Ось пути — WaypointPath: прямой участок
 // вдоль платформы (z = TrackZ) и по краям плавные изгибы на юг, за город. Вдоль оси строятся меши: щебёночная
 // призма (трапеция), шпалы через 0.6 м и два рельса с подошвой — кусками по 60 м (один рендерер на кусок).
-// На платформе: жёлтая линия безопасности у края, навес на стойках с балками и лампами, скамьи.
+// На платформе: жёлтая линия безопасности у края, навес на стойках с балками и лампами, скамьи,
+// киоск-кафе с навесом, табло с расписанием и урна. Киоск, табло и скамьи — точки интереса (PlatformPoint)
+// со слотами, где встают пешеходы (StationPassengers).
 public static class RailwayBuilder
 {
     public const float TrackZ = -125f;        // ось пути у платформы
@@ -150,11 +152,81 @@ public static class RailwayBuilder
             Box("CanopyLamp", canopy, new Vector3(x + 5.5f, top - 0.04f, TrackZ + 4.2f), new Vector3(1.4f, 0.06f, 0.22f), lamp, false);
         }
 
-        // Скамьи между стойками, лицом к пути.
+        // Скамьи между стойками и у краёв навеса, лицом к пути.
+        float benchZ = TrackZ + 6.75f;
+        foreach (float x in new[] { -5f, 2.5f, 13.5f, 24.5f, 32f })
+        {
+            Bench(root, new Vector3(x, PlatformTop, benchZ), wood, metal);
+        }
+        Kiosk(root, new Vector3(-10f, PlatformTop, TrackZ + 6.7f), metal, lamp);
+        Board(root, new Vector3(35f, PlatformTop, TrackZ + 7.55f), metal);
+        Bin(root, new Vector3(-7f, PlatformTop, TrackZ + 7.4f), metal);
+    }
+
+    // Слот точки интереса: место и направление взгляда.
+    private static Transform Slot(Transform point, Vector3 localPosition, float rotationY)
+    {
+        Transform slot = Empty("Slot", point, localPosition).transform;
+        slot.localRotation = Quaternion.Euler(0f, rotationY, 0f);
+        return slot;
+    }
+
+    private static void Point(GameObject go, PlatformPointType type, params Transform[] slots)
+    {
+        go.AddComponent<PlatformPoint>().Configure(type, slots);
+    }
+
+    // Киоск-кафе: будка, стойка со столешницей, окно выдачи, козырёк-навес над стойкой, вывеска; стойка смотрит к пути (−Z).
+    private static void Kiosk(Transform parent, Vector3 position, Material metal, Material lamp)
+    {
+        Material wall = Mat("KioskWall", C(215, 200, 170));
+        Material awning = Mat("KioskAwning", C(180, 60, 50));
+        Material top = Mat("KioskCounter", C(120, 85, 55));
+        Material window = Mat("KioskWindow", C(45, 55, 65));
+        Transform kiosk = Empty("Kiosk", parent, position).transform;
+        Box("Body", kiosk, new Vector3(0f, 1.3f, 0f), new Vector3(2.6f, 2.6f, 1.8f), wall);
+        Box("Roof", kiosk, new Vector3(0f, 2.68f, 0.05f), new Vector3(2.9f, 0.16f, 2.1f), metal, false);
+        Box("Window", kiosk, new Vector3(0f, 1.6f, -0.905f), new Vector3(2.1f, 0.8f, 0.02f), window, false);
+        Box("Counter", kiosk, new Vector3(0f, 0.52f, -1.05f), new Vector3(2.6f, 1.04f, 0.3f), wall);
+        Box("CounterTop", kiosk, new Vector3(0f, 1.07f, -1.08f), new Vector3(2.7f, 0.05f, 0.42f), top, false);
+        GameObject canopy = Box("Awning", kiosk, new Vector3(0f, 2.3f, -1.45f), new Vector3(2.9f, 0.06f, 1.2f), awning, false);
+        canopy.transform.localRotation = Quaternion.Euler(-15f, 0f, 0f);
+        Box("AwningFront", kiosk, new Vector3(0f, 2.05f, -2.03f), new Vector3(2.9f, 0.2f, 0.04f), awning, false);
+        Box("Sign", kiosk, new Vector3(0f, 2.45f, -0.91f), new Vector3(1.6f, 0.25f, 0.03f), lamp, false);
+        Point(kiosk.gameObject, PlatformPointType.Kiosk,
+            Slot(kiosk, new Vector3(-0.8f, 0f, -1.65f), 0f), Slot(kiosk, new Vector3(0f, 0f, -1.65f), 0f),
+            Slot(kiosk, new Vector3(0.8f, 0f, -1.65f), 0f), Slot(kiosk, new Vector3(-1.8f, 0f, -1.2f), 60f),
+            Slot(kiosk, new Vector3(1.8f, 0f, -1.2f), -60f));
+    }
+
+    // Табло с расписанием: две стойки, тёмный экран с тремя светящимися строками, лицом к пути.
+    private static void Board(Transform parent, Vector3 position, Material metal)
+    {
+        Material screen = Mat("BoardScreen", C(25, 30, 35));
+        Material rows = Glow("BoardText", C(255, 190, 60), new Color(1f, 0.7f, 0.2f));
+        Transform board = Empty("TimetableBoard", parent, position).transform;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Cyl("BoardPost", board, new Vector3(side * 0.6f, 1.3f, 0f), 0.08f, 2.6f, metal, ColCapsule);
+        }
+        Box("Screen", board, new Vector3(0f, 2.25f, 0f), new Vector3(1.6f, 0.9f, 0.1f), screen, false);
         for (int i = 0; i < 3; i++)
         {
-            Bench(root, new Vector3(2.5f + i * 11f, PlatformTop, TrackZ + 6.75f), wood, metal);
+            Box("Row", board, new Vector3(-0.1f, 2.5f - i * 0.25f, -0.06f), new Vector3(1.2f, 0.07f, 0.02f), rows, false);
         }
+        Point(board.gameObject, PlatformPointType.Board,
+            Slot(board, new Vector3(-0.7f, 0f, -1.45f), 0f), Slot(board, new Vector3(0f, 0f, -1.5f), 0f),
+            Slot(board, new Vector3(0.7f, 0f, -1.45f), 0f), Slot(board, new Vector3(-0.8f, 0f, -2.15f), 15f),
+            Slot(board, new Vector3(0.6f, 0f, -2.15f), -15f));
+    }
+
+    // Урна: бак с ободом.
+    private static void Bin(Transform parent, Vector3 position, Material metal)
+    {
+        Material paint = Mat("PlatformBin", C(60, 95, 70));
+        Transform bin = Empty("Bin", parent, position).transform;
+        Cyl("Can", bin, new Vector3(0f, 0.4f, 0f), 0.45f, 0.8f, paint, ColCapsule);
+        Cyl("Rim", bin, new Vector3(0f, 0.82f, 0f), 0.5f, 0.05f, metal, ColNone);
     }
 
     private static void Bench(Transform parent, Vector3 position, Material wood, Material metal)
@@ -165,5 +237,9 @@ public static class RailwayBuilder
         back.transform.localRotation = Quaternion.Euler(10f, 0f, 0f);   // спинка отклонена назад, от пути
         Box("LegL", bench, new Vector3(-0.85f, 0.22f, 0.02f), new Vector3(0.06f, 0.44f, 0.45f), metal, false);
         Box("LegR", bench, new Vector3(0.85f, 0.22f, 0.02f), new Vector3(0.06f, 0.44f, 0.45f), metal, false);
+        // Стоят перед скамьёй и сбоку, лицом к пути.
+        Point(bench.gameObject, PlatformPointType.Bench,
+            Slot(bench, new Vector3(-0.6f, 0f, -0.75f), 180f), Slot(bench, new Vector3(0.6f, 0f, -0.75f), 180f),
+            Slot(bench, new Vector3(1.4f, 0f, -0.35f), 200f));
     }
 }

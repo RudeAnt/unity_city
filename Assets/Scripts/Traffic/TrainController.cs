@@ -58,6 +58,31 @@ public class TrainController : MonoBehaviour
         get { return phase == Phase.Dwell && timer > warningTime && (doors == null || doors.IsOpen); }
     }
 
+    public bool IsArriving { get { return phase == Phase.Arriving; } }
+    public bool HasLeft { get { return phase == Phase.Departing || phase == Phase.Away; } }
+    public float DistanceToStop { get { return phase == Phase.Arriving ? -offset : 0f; } }   // м по пути до остановки
+    public float DepartedDistance { get { return phase == Phase.Departing ? offset : phase == Phase.Away ? departDistance : 0f; } }
+
+    // Оценка времени до остановки у платформы, с (для очередей на платформе); пока поезд стоит или уезжает — бесконечность.
+    public float TimeToArrival
+    {
+        get
+        {
+            if (phase == Phase.Away) return timer + ApproachTime(approachDistance);
+            if (phase == Phase.Arriving) return ApproachTime(-offset);
+            return float.MaxValue;
+        }
+    }
+
+    // Время на distance метров: на крейсерской скорости до начала торможения, затем равнозамедленно до нуля.
+    private float ApproachTime(float distance)
+    {
+        float v = Mathf.Max(0.5f, phase == Phase.Arriving ? Mathf.Max(speed, 0.5f) : cruiseSpeed);
+        float braking = v * v / (2f * deceleration);
+        if (distance <= braking) return Mathf.Sqrt(2f * Mathf.Max(0f, distance) / deceleration);
+        return (distance - braking) / v + v / deceleration;
+    }
+
     public void SetPassengers(StationPassengers newPassengers)
     {
         passengers = newPassengers;

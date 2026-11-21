@@ -4,6 +4,8 @@ using UnityEngine;
 // зелёным. Модель — анимированный персонаж Kenney: Animator с состояниями Idle/Walk (параметр Speed),
 // скорость проигрывания шага подгоняется под реальную скорость, чтобы ноги не скользили. Скин и рост (±8 %)
 // выбираются детерминированно по номеру спавна.
+// Для вокзала (StationPassengers): на незамкнутом пути пешеход плавно останавливается в конце (Idle) и может
+// развернуться в заданную сторону (Face); в вагоне он «едет» за якорем (Ride) и сам не ходит.
 public class PedestrianAI : MonoBehaviour
 {
     public float walkSpeed = 1.4f;
@@ -29,16 +31,41 @@ public class PedestrianAI : MonoBehaviour
     private float speed;
     private float personalSpeed;
     private float heightScale = 1f;
+    private Transform ride;                 // якорь в вагоне (null — идёт сам)
+    private Quaternion rideRotation;        // поворот относительно якоря
+    private Vector3 facing;                 // куда повернуться, стоя в конце пути (zero — не поворачиваться)
 
     public WaypointPath CurrentPath { get { return path; } }
     public float Distance { get { return distance; } }
-    public bool AtPathEnd { get { return path != null && !path.loop && distance >= path.Length - 0.05f; } }
+    public bool AtPathEnd { get { return ride == null && path != null && !path.loop && distance >= path.Length - 0.05f; } }
+    public bool IsRiding { get { return ride != null; } }
 
     // Перевод на другой путь без смены скина, роста и скорости (посадка и высадка на вокзале, StationPassengers).
     public void Redirect(WaypointPath newPath, float startDistance)
     {
         path = newPath;
         distance = startDistance;
+        ride = null;
+        facing = Vector3.zero;
+    }
+
+    // Повернуться в эту сторону, когда остановится в конце пути.
+    public void Face(Vector3 direction)
+    {
+        direction.y = 0f;
+        facing = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.zero;
+    }
+
+    // Стоять в вагоне: позиция и поворот следуют за якорем (дочерний объект вагона).
+    public void Ride(Transform anchor)
+    {
+        ride = anchor;
+        speed = 0f;
+        if (anchor != null)
+        {
+            transform.position = anchor.position;
+            rideRotation = Quaternion.Inverse(anchor.rotation) * transform.rotation;
+        }
     }
 
     // Вызывается сборщиком префаба (PrefabFactory): ссылки на аниматор, рендерер, скины и измеренную скорость шага.
@@ -62,6 +89,8 @@ public class PedestrianAI : MonoBehaviour
         path = newPath;
         distance = startDistance;
         speed = 0f;
+        ride = null;
+        facing = Vector3.zero;
         personalSpeed = walkSpeed + Random.Range(-speedVariation, speedVariation);
         ApplyLook(spawnCounter++);
         if (path != null)
@@ -90,10 +119,23 @@ public class PedestrianAI : MonoBehaviour
 
     private void Update()
     {
-        if (path == null || path.Length <= 0f) return;
         float dt = Time.deltaTime;
+        if (ride != null)
+        {
+            transform.SetPositionAndRotation(ride.position, ride.rotation * rideRotation);
+            if (animator != null) animator.SetFloat(SpeedId, 0f);
+            return;
+        }
+        if (path == null || path.Length <= 0f) return;
 
         float desired = personalSpeed;
+
+        // Незамкнутый путь: плавная остановка в конце.
+        if (!path.loop)
+        {
+            float remaining = path.Length - distance;
+            desired = remaining <= 0.02f ? 0f : Mathf.Min(desired, Mathf.Max(0.35f, remaining * 2f));
+        }
 
         // Ждём у перехода, пока сигнал не зелёный.
         float stopDistance;
@@ -110,7 +152,8 @@ public class PedestrianAI : MonoBehaviour
         else distance = Mathf.Min(distance, path.Length);
 
         transform.position = path.GetPoint(distance);
-        Quaternion targetRotation = Quaternion.LookRotation(path.GetDirection(distance), Vector3.up);
+        Vector3 heading = speed < 0.05f && facing != Vector3.zero ? facing : path.GetDirection(distance);
+        Quaternion targetRotation = Quaternion.LookRotation(heading, Vector3.up);
         transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, turnSmoothing * dt);
 
         if (animator != null)

@@ -10,6 +10,8 @@ using static BuildKit;
 // переходов, две тележки с рамами и колёсными парами (колёса со спицей-меткой, чтобы было видно вращение).
 // У каждого вагона две раздвижные двери со стороны платформы (левый борт по ходу, −X): проёмы в боковине,
 // створки (низ — окраска кузова, верх — стекло) и зоны проверки проёма для TrainDoors.
+// В вагоне — маркеры мест пассажиров (PassengerSpot: у дверей и в проходе), на платформе напротив каждой
+// будущей двери — линия ожидания (PlatformPoint типа DoorQueue), посчитанная по положению вагонов на остановке.
 // У локомотива — кабина с наклонным лобовым стеклом, пультом и креслами, фары, решётки, оборудование на крыше.
 // Начало координат вагона — середина на уровне головки рельса, +Z — вперёд. Движение — TrainController.
 public static class TrainBuilder
@@ -32,6 +34,10 @@ public static class TrainBuilder
     private static readonly List<Transform> leaves = new List<Transform>();
     private static readonly List<Vector3> leafOffsets = new List<Vector3>();
     private static readonly List<Transform> doorways = new List<Transform>();
+    private static readonly List<Transform> spots = new List<Transform>();
+
+    public static Transform[] PassengerSpots { get { return spots.ToArray(); } }
+    public static float HeadAhead { get { return Wagons * 0.5f * CarSpacing + CarLength * 0.5f; } }   // голова состава от его центра, м
 
     public static TrainController Build(Transform parent, WaypointPath track, Vector3 stopPosition)
     {
@@ -40,6 +46,7 @@ public static class TrainBuilder
         leaves.Clear();
         leafOffsets.Clear();
         doorways.Clear();
+        spots.Clear();
 
         GameObject stop = Empty("TrainStop", parent, stopPosition);
         GameObject train = Empty("Train", parent, stopPosition);
@@ -57,11 +64,14 @@ public static class TrainBuilder
             Debug.Log("поезд — " + cars[i].name + ": рендереров " + cars[i].GetComponentsInChildren<Renderer>().Length);
         }
 
+        BuildQueues(parent);
+
         TrainController controller = train.AddComponent<TrainController>();
         controller.stationStop = stop.transform;
         controller.visualsRoot = visuals;
         controller.approachDistance = 300f;
         controller.departDistance = 300f;
+        controller.awayTime = 50f;   // между поездами на платформе успевают погулять и выстроиться в очереди
         TrainDoors doors = train.AddComponent<TrainDoors>();
         doors.Configure(leaves.ToArray(), leafOffsets.ToArray(), doorways.ToArray());
         controller.Configure(track, cars, lags, BogieHalfBase, wheelsets.ToArray(), WheelRadius, doors);
@@ -208,7 +218,44 @@ public static class TrainBuilder
         }
         Door(car, -DoorCenter);
         Door(car, DoorCenter);
+
+        // Места пассажиров: по три в тамбуре у каждой двери (лицом к двери) и два в проходе.
+        foreach (float sign in new[] { -1f, 1f })
+        {
+            float z = sign * DoorCenter;
+            Spot(car, new Vector3(-0.7f, FloorY, z - sign * 0.3f), -90f);
+            Spot(car, new Vector3(0.1f, FloorY, z + sign * 0.15f), -110f);
+            Spot(car, new Vector3(0.75f, FloorY, z - sign * 0.45f), -100f);
+            Spot(car, new Vector3(0f, FloorY, sign * 2.2f), sign > 0 ? 0f : 180f);
+        }
         return car;
+    }
+
+    private static void Spot(Transform car, Vector3 position, float rotationY)
+    {
+        Transform spot = Empty("PassengerSpot", car, position).transform;
+        spot.localRotation = Quaternion.Euler(0f, rotationY, 0f);
+        spots.Add(spot);
+    }
+
+    // Линии ожидания: по четыре места по обе стороны от каждой двери, за жёлтой линией, лицом к пути.
+    private static void BuildQueues(Transform parent)
+    {
+        Transform root = Empty("PlatformQueues", parent, Vector3.zero).transform;
+        float z = RailwayBuilder.PlatformEdgeZ + 1.05f;
+        for (int i = 0; i < doorways.Count; i++)
+        {
+            Vector3 d = doorways[i].position;
+            GameObject queue = Empty("DoorQueue_" + i, root, new Vector3(d.x, RailwayBuilder.PlatformTop, z));
+            Transform[] slots = new Transform[4];
+            float[] dx = { -0.9f, 0.9f, -1.6f, 1.6f };
+            for (int k = 0; k < 4; k++)
+            {
+                slots[k] = Empty("Slot", queue.transform, new Vector3(dx[k], 0f, k < 2 ? 0f : 0.15f)).transform;
+                slots[k].localRotation = Quaternion.Euler(0f, 180f, 0f);
+            }
+            queue.AddComponent<PlatformPoint>().Configure(PlatformPointType.DoorQueue, slots);
+        }
     }
 
     // Раздвижная дверь на левом борту: створка снаружи кузова (низ — окраска, верх — стекло) и зона проверки проёма.
