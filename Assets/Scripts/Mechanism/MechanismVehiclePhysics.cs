@@ -52,15 +52,15 @@ public class MechanismVehiclePhysics : MonoBehaviour
     [SerializeField] private float forwardExtremumSlip = 0.35f;
     [SerializeField] private float forwardExtremumValue = 1.05f;
     [SerializeField] private float forwardAsymptoteSlip = 0.9f;
-    [SerializeField] private float forwardAsymptoteValue = 0.72f;
+    [SerializeField] private float forwardAsymptoteValue = 0.85f;
     [SerializeField] private float sideExtremumSlip = 0.22f;
     [SerializeField] private float sideExtremumValue = 1f;
     [SerializeField] private float sideAsymptoteSlip = 0.6f;
-    [SerializeField] private float sideAsymptoteValue = 0.68f;
+    [SerializeField] private float sideAsymptoteValue = 0.85f;
     [SerializeField] private float frontSideStiffness = 1.0f;
-    [SerializeField] private float rearSideStiffness = 0.88f;  // задняя ось держит чуть хуже — срывается первой
+    [SerializeField] private float rearSideStiffness = 1.05f;  // задняя ось держит чуть хуже — срывается первой
     [SerializeField] private float handbrakeSideFactor = 0.7f; // боковое сцепление задних на ручнике
-    [SerializeField] private float combinedSlipLoss = 0.55f;   // «круг трения»: буксующее/юзящее колесо теряет до этой доли бокового сцепления
+    [SerializeField] private float combinedSlipLoss = 0.35f;   // «круг трения»: буксующее/юзящее колесо теряет до этой доли бокового сцепления
 
     [Header("Поверхности")]
     [SerializeField] private float roadGrip = 1f;             // дорога, тротуар, плиты, стенд

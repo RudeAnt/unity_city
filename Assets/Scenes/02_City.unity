@@ -470,8 +470,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 12
   radius: 0.03534483
   toothDepth: 0.008
@@ -885,8 +885,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cec16a343968f07d680ce44e32414296, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   prompt: "E \u2014 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C"
   highlightRenderers:
   - {fileID: 707039467}
@@ -940,8 +940,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cb9788abf572c7ba09379ff13b237b37, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   machineId: bulldozer-1
   displayName: "\u0411\u0443\u043B\u044C\u0434\u043E\u0437\u0435\u0440"
   cameraTarget: {fileID: 1146088870}
@@ -979,8 +979,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2590d047e387576398399762821baa08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   contacts:
   - {x: -1.3, y: 0, z: 2.1}
   - {x: -1.3, y: 0, z: -2.1}
@@ -1121,8 +1121,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 16
   radius: 0.047552448
   toothDepth: 0.008
@@ -1444,8 +1444,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64934696ddfca9c6ebfabb0d11a1b99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   cargoName: "\u0431\u0435\u0442\u043E\u043D\u043D\u044B\u0439 \u0431\u043B\u043E\u043A"
 --- !u!54 &22449674
 Rigidbody:
@@ -4243,8 +4243,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5678a99de7d133a65ac8a0f1cb09161a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   stationStop: {fileID: 888168099}
   visualsRoot: {fileID: 1168030407}
   cruiseSpeed: 22
@@ -4945,8 +4945,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 1366044079}
 --- !u!1 &71838917
 GameObject:
@@ -5418,14 +5418,14 @@ MonoScript:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: 
+  m_Name:
   serializedVersion: 7
   m_DefaultReferences: {}
   m_Icon: {fileID: 0}
   m_Type: 0
   m_ExecutionOrder: 0
   m_ClassName: DeformableTerrain
-  m_Namespace: 
+  m_Namespace:
   m_AssemblyName: UnityUniver
 --- !u!1 &75082465
 GameObject:
@@ -5556,8 +5556,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &75295605
 Rigidbody:
@@ -5943,8 +5943,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &81817229
 GameObject:
   m_ObjectHideFlags: 0
@@ -7487,8 +7487,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cec16a343968f07d680ce44e32414296, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   prompt: "E \u2014 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C"
   highlightRenderers:
   - {fileID: 1738057198}
@@ -7547,8 +7547,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4b4a48b4bc48a3b649d0aea30810d5ca, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   machineId: truck-1
   displayName: "\u0421\u0430\u043C\u043E\u0441\u0432\u0430\u043B"
   cameraTarget: {fileID: 1807477261}
@@ -7598,8 +7598,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2590d047e387576398399762821baa08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   contacts: []
   wheels:
   - {fileID: 759478474}
@@ -7889,8 +7889,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 120339017}
   yellowLamp: {fileID: 934010058}
   greenLamp: {fileID: 1195856306}
@@ -8037,8 +8037,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 2126401734}
   yellowLamp: {fileID: 1543455620}
   greenLamp: {fileID: 1222560573}
@@ -8707,8 +8707,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &113123860
 GameObject:
   m_ObjectHideFlags: 0
@@ -8902,8 +8902,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 980159041}
   yellowLamp: {fileID: 1155750990}
   greenLamp: {fileID: 69886018}
@@ -9177,8 +9177,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &124572845
 Rigidbody:
@@ -10450,8 +10450,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 14
   radius: 0.035
   toothDepth: 0.008
@@ -10853,8 +10853,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 14
   radius: 0.042
   toothDepth: 0.008
@@ -11203,8 +11203,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &168827483
 GameObject:
   m_ObjectHideFlags: 0
@@ -11398,8 +11398,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fab27b906d2a321c1949a60ec4722d79, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   spawnId: Default
 --- !u!4 &172423049
 Transform:
@@ -11807,8 +11807,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 859630993}
 --- !u!1 &176208958
 GameObject:
@@ -11854,8 +11854,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 88e95f82df7604a94ba5cafd645382bb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   shape: 1
   radius: 0.045
   tube: 0.007
@@ -12289,8 +12289,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 25
   radius: 0.15
   toothDepth: 0.008
@@ -12466,8 +12466,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 14
   radius: 0.041666668
   toothDepth: 0.008
@@ -12569,8 +12569,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &182519641
 Rigidbody:
@@ -13244,8 +13244,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &195766632
 Rigidbody:
@@ -13474,8 +13474,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64934696ddfca9c6ebfabb0d11a1b99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   cargoName: "\u0431\u0435\u0442\u043E\u043D\u043D\u044B\u0439 \u0431\u043B\u043E\u043A"
 --- !u!54 &199430743
 Rigidbody:
@@ -15424,8 +15424,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 10
   radius: 0.029013539
   toothDepth: 0.008
@@ -16477,8 +16477,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &245077316
 GameObject:
   m_ObjectHideFlags: 0
@@ -16689,8 +16689,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 8
   radius: 0.024000002
   toothDepth: 0.007200001
@@ -16875,8 +16875,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &250076913
 Rigidbody:
@@ -17824,8 +17824,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &269047987
 Rigidbody:
@@ -17971,8 +17971,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &271723474
 Rigidbody:
@@ -18207,8 +18207,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &276201276
 GameObject:
   m_ObjectHideFlags: 0
@@ -18341,8 +18341,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &278881670
 GameObject:
   m_ObjectHideFlags: 0
@@ -18470,8 +18470,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &280729674
 GameObject:
   m_ObjectHideFlags: 0
@@ -18903,8 +18903,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &289324551
 GameObject:
   m_ObjectHideFlags: 0
@@ -19615,8 +19615,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 1656941108}
   yellowLamp: {fileID: 676244695}
   greenLamp: {fileID: 892148803}
@@ -19940,8 +19940,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64934696ddfca9c6ebfabb0d11a1b99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   cargoName: "\u0431\u0435\u0442\u043E\u043D\u043D\u044B\u0439 \u0431\u043B\u043E\u043A"
 --- !u!54 &302979696
 Rigidbody:
@@ -20889,8 +20889,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &327872016
 Rigidbody:
@@ -21794,8 +21794,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 02edb7e137f4526269343e31548ba641, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   prefab: {fileID: 1888051013051149543, guid: 1d417bcbe9f979f52adb892835eb2bfc, type: 3}
   prewarmCount: 0
 --- !u!4 &340737944
@@ -21923,8 +21923,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 1396628979}
   yellowLamp: {fileID: 1951165848}
   greenLamp: {fileID: 938914912}
@@ -22588,8 +22588,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &353574332
 Rigidbody:
@@ -24162,8 +24162,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 88e95f82df7604a94ba5cafd645382bb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   shape: 1
   radius: 0.045
   tube: 0.007
@@ -25192,8 +25192,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &399829898
 Rigidbody:
@@ -26074,8 +26074,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &417420642
 GameObject:
   m_ObjectHideFlags: 0
@@ -26500,8 +26500,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 1940825930}
 --- !u!1 &423911393
 GameObject:
@@ -26599,8 +26599,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 102681672}
 --- !u!1 &425316218
 GameObject:
@@ -28449,8 +28449,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 435c18b0c49a6b7dcaff12d47caa0996, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   groupA:
   - {fileID: 341448359}
   - {fileID: 1643858980}
@@ -28783,8 +28783,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0430\u043C\u0435\u043D\u044C"
 --- !u!54 &457233930
 Rigidbody:
@@ -28931,8 +28931,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 2020732029}
   yellowLamp: {fileID: 2072434629}
   greenLamp: {fileID: 176323671}
@@ -29913,8 +29913,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 116737246}
 --- !u!1 &476104022
 GameObject:
@@ -30195,8 +30195,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &482707329
 GameObject:
   m_ObjectHideFlags: 0
@@ -30322,8 +30322,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 1940825930}
 --- !u!1 &482977431
 GameObject:
@@ -30819,8 +30819,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &492959239
 GameObject:
   m_ObjectHideFlags: 0
@@ -31487,8 +31487,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c1c04351c1234c11baa0b076de27554, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   path: {fileID: 507337609}
   pools:
   - {fileID: 1467424981}
@@ -31511,8 +31511,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5a8dcca05aa7ee5d8861c519bef888b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   points:
   - {fileID: 474205790}
   - {fileID: 1100900752}
@@ -31756,8 +31756,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0430\u043C\u0435\u043D\u044C"
 --- !u!54 &509341051
 Rigidbody:
@@ -32236,8 +32236,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c1c04351c1234c11baa0b076de27554, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   path: {fileID: 518099821}
   pools:
   - {fileID: 1467424981}
@@ -32260,8 +32260,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5a8dcca05aa7ee5d8861c519bef888b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   points:
   - {fileID: 153020785}
   - {fileID: 2008047935}
@@ -34309,8 +34309,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &544866898
 Rigidbody:
@@ -34727,8 +34727,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &551988414
 GameObject:
   m_ObjectHideFlags: 0
@@ -35350,8 +35350,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &566012178
 GameObject:
   m_ObjectHideFlags: 0
@@ -35837,8 +35837,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &574019717
 Rigidbody:
@@ -36146,8 +36146,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 1878994796}
 --- !u!1 &575370515
 GameObject:
@@ -38228,8 +38228,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 02edb7e137f4526269343e31548ba641, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   prefab: {fileID: 1309885778292711462, guid: 175478deb67fb76ba8e8b999472dfb92, type: 3}
   prewarmCount: 0
 --- !u!4 &625908261
@@ -38293,8 +38293,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &626330832
 Rigidbody:
@@ -38470,8 +38470,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &629097673
 GameObject:
   m_ObjectHideFlags: 0
@@ -38516,8 +38516,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 20
   radius: 0.060000002
   toothDepth: 0.008
@@ -39403,8 +39403,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &643441865
 Rigidbody:
@@ -39797,8 +39797,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 24
   radius: 0.070986465
   toothDepth: 0.008
@@ -40320,8 +40320,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &651981944
 GameObject:
   m_ObjectHideFlags: 0
@@ -40368,8 +40368,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &654038476
 GameObject:
   m_ObjectHideFlags: 0
@@ -41632,8 +41632,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a8b224767ac3c5fe58a795a03f8e1727, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   center1: {x: 0, y: 0}
   radius1: 0.025
   center2: {x: 0, y: 0.4}
@@ -44008,8 +44008,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &722643447
 GameObject:
   m_ObjectHideFlags: 0
@@ -44055,8 +44055,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &723989399
 GameObject:
   m_ObjectHideFlags: 0
@@ -44291,8 +44291,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 19
   radius: 0.056
   toothDepth: 0.008
@@ -44800,8 +44800,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a8b224767ac3c5fe58a795a03f8e1727, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   center1: {x: 0, y: 0}
   radius1: 0.05
   center2: {x: 0, y: 0.22}
@@ -46266,8 +46266,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0430\u043C\u0435\u043D\u044C"
 --- !u!54 &756920952
 Rigidbody:
@@ -46952,8 +46952,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &763964565
 Rigidbody:
@@ -47163,8 +47163,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cc498d5f45f94c038914812b70290400, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   title: "\u041F\u0417 4\u20137: \u0433\u043E\u0440\u043E\u0434"
   text: "\u041C\u044B\u0448\u044C \u2014 \u043E\u0431\u0437\u043E\u0440,  WASD \u2014
     \u0445\u043E\u0434\u044C\u0431\u0430,  Shift \u2014 \u0431\u0435\u0433,  Space
@@ -48647,8 +48647,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c1c04351c1234c11baa0b076de27554, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   path: {fileID: 796811217}
   pools:
   - {fileID: 1467424981}
@@ -48671,8 +48671,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5a8dcca05aa7ee5d8861c519bef888b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   points:
   - {fileID: 453443245}
   - {fileID: 1689047114}
@@ -49022,8 +49022,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 341448359}
 --- !u!1 &803416085
 GameObject:
@@ -49073,8 +49073,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &803445802
 GameObject:
   m_ObjectHideFlags: 0
@@ -49287,8 +49287,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &804731593
 Rigidbody:
@@ -49517,8 +49517,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &807440553
 Rigidbody:
@@ -49745,8 +49745,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 19
   radius: 0.058333334
   toothDepth: 0.008
@@ -50134,8 +50134,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c1c04351c1234c11baa0b076de27554, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   path: {fileID: 815272443}
   pools:
   - {fileID: 1467424981}
@@ -50158,8 +50158,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5a8dcca05aa7ee5d8861c519bef888b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   points:
   - {fileID: 1014173085}
   - {fileID: 1114072691}
@@ -50823,8 +50823,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 08fd938628482fa55bfa37b0b0ab42b4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   path: {fileID: 825137283}
   pool: {fileID: 1863740186}
   count: 4
@@ -50838,8 +50838,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5a8dcca05aa7ee5d8861c519bef888b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   points:
   - {fileID: 1028514644}
   - {fileID: 1774830488}
@@ -52709,8 +52709,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 435c18b0c49a6b7dcaff12d47caa0996, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   groupA:
   - {fileID: 298459940}
   - {fileID: 1539528594}
@@ -52993,8 +52993,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c1c04351c1234c11baa0b076de27554, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   path: {fileID: 852972628}
   pools:
   - {fileID: 1467424981}
@@ -53017,8 +53017,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5a8dcca05aa7ee5d8861c519bef888b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   points:
   - {fileID: 799711873}
   - {fileID: 699976722}
@@ -53332,8 +53332,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 1534558972}
   yellowLamp: {fileID: 2094661068}
   greenLamp: {fileID: 1444990375}
@@ -55587,8 +55587,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &895618650
 GameObject:
   m_ObjectHideFlags: 0
@@ -56136,8 +56136,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1001 &907230239
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -57306,8 +57306,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 960224536}
   yellowLamp: {fileID: 482977433}
   greenLamp: {fileID: 895618652}
@@ -57771,8 +57771,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &941356965
 GameObject:
   m_ObjectHideFlags: 0
@@ -57817,8 +57817,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 14
   radius: 0.035
   toothDepth: 0.008
@@ -58001,8 +58001,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 88e95f82df7604a94ba5cafd645382bb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   shape: 0
   radius: 0.16
   tube: 0.013
@@ -58389,12 +58389,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 848aa6453780a69ff826061fa0dc7450, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   collector: {fileID: 951932869}
   serverUrl: http://localhost:3000
   telemetryPath: /api/telemetry
-  apiKey: 
+  apiKey:
   sendInterval: 1
   timeoutSeconds: 5
   sendEnabled: 1
@@ -58410,8 +58410,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e256a00179eff98cbae3491f5af4ed65, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   siteId: construction-site-1
   machines:
   - {fileID: 15901677}
@@ -58718,8 +58718,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &959102267
 GameObject:
   m_ObjectHideFlags: 0
@@ -60398,8 +60398,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 859630993}
 --- !u!1 &985699869
 GameObject:
@@ -60945,8 +60945,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &990609479
 Rigidbody:
@@ -61092,8 +61092,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &991130439
 Rigidbody:
@@ -62332,8 +62332,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0430\u043C\u0435\u043D\u044C"
 --- !u!54 &1008465147
 Rigidbody:
@@ -62480,8 +62480,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 236357075}
   yellowLamp: {fileID: 901207323}
   greenLamp: {fileID: 930783676}
@@ -63926,8 +63926,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 341448359}
 --- !u!1 &1031633169
 GameObject:
@@ -64224,8 +64224,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &1033814286
 Rigidbody:
@@ -64369,8 +64369,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1035289338
 GameObject:
   m_ObjectHideFlags: 0
@@ -64690,8 +64690,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 22
   radius: 0.06465517
   toothDepth: 0.008
@@ -64983,8 +64983,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &1048086794
 Rigidbody:
@@ -65131,8 +65131,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c1c04351c1234c11baa0b076de27554, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   path: {fileID: 1048956610}
   pools:
   - {fileID: 1467424981}
@@ -65155,8 +65155,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5a8dcca05aa7ee5d8861c519bef888b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   points:
   - {fileID: 1455060844}
   - {fileID: 1154668121}
@@ -66172,8 +66172,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 64934696ddfca9c6ebfabb0d11a1b99c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   cargoName: "\u0431\u0435\u0442\u043E\u043D\u043D\u044B\u0439 \u0431\u043B\u043E\u043A"
 --- !u!54 &1079921836
 Rigidbody:
@@ -66398,8 +66398,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 298459940}
 --- !u!1 &1082253600
 GameObject:
@@ -66585,8 +66585,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1084934209
 GameObject:
   m_ObjectHideFlags: 0
@@ -67169,8 +67169,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 27
   radius: 0.11
   toothDepth: 0.008
@@ -67434,8 +67434,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 298459940}
 --- !u!1 &1104278316
 GameObject:
@@ -67971,8 +67971,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 1878994796}
 --- !u!1 &1119053748
 GameObject:
@@ -68103,8 +68103,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &1119592838
 Rigidbody:
@@ -68250,8 +68250,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &1121152437
 Rigidbody:
@@ -68480,8 +68480,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &1128159820
 Rigidbody:
@@ -69285,8 +69285,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1145735425
 GameObject:
   m_ObjectHideFlags: 0
@@ -69809,8 +69809,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 1940825930}
 --- !u!1 &1155750987
 GameObject:
@@ -71077,8 +71077,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1189045032
 GameObject:
   m_ObjectHideFlags: 0
@@ -72624,8 +72624,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1217752525
 GameObject:
   m_ObjectHideFlags: 0
@@ -73156,8 +73156,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &1232336413
 Rigidbody:
@@ -74104,8 +74104,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &1250675259
 Rigidbody:
@@ -74542,8 +74542,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 02edb7e137f4526269343e31548ba641, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   prefab: {fileID: 2661465903461411005, guid: 68cd0c194429ded3b8aa0acabff0854d, type: 3}
   prewarmCount: 0
 --- !u!4 &1257840427
@@ -75028,8 +75028,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0430\u043C\u0435\u043D\u044C"
 --- !u!54 &1267707017
 Rigidbody:
@@ -75280,8 +75280,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 8
   radius: 0.024960002
   toothDepth: 0.0074880007
@@ -75924,8 +75924,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &1286722225
 Rigidbody:
@@ -76179,8 +76179,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cec16a343968f07d680ce44e32414296, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   prompt: "E \u2014 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C"
   highlightRenderers:
   - {fileID: 1592454607}
@@ -76205,8 +76205,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d64ad7188b7732b3dbdece633e236b72, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   machineId: crane-1
   displayName: "\u0411\u0430\u0448\u0435\u043D\u043D\u044B\u0439 \u043A\u0440\u0430\u043D"
   cameraTarget: {fileID: 924469427}
@@ -76528,8 +76528,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c1c04351c1234c11baa0b076de27554, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   path: {fileID: 1295530111}
   pools:
   - {fileID: 1467424981}
@@ -76552,8 +76552,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5a8dcca05aa7ee5d8861c519bef888b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   points:
   - {fileID: 213369524}
   - {fileID: 475469745}
@@ -77095,8 +77095,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 102681672}
 --- !u!1 &1301007980
 GameObject:
@@ -77446,8 +77446,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &1314873881
 Rigidbody:
@@ -77896,8 +77896,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 14
   radius: 0.042
   toothDepth: 0.008
@@ -79531,8 +79531,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 6
   radius: 0.01
   toothDepth: 0.003
@@ -80093,8 +80093,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 435c18b0c49a6b7dcaff12d47caa0996, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   groupA:
   - {fileID: 859630993}
   - {fileID: 935478487}
@@ -80150,8 +80150,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1350960193
 GameObject:
   m_ObjectHideFlags: 0
@@ -80476,8 +80476,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 31f6011d6ec93e570bd5bf12852b7821, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   targetScene: 03_Room
   targetSpawnId: FromCity
 --- !u!54 &1357517896
@@ -80572,8 +80572,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 74925446}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   maxDigDepth: 3
   maxFillHeight: 3
   frozenBorder: 4
@@ -81032,8 +81032,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 525441323}
   yellowLamp: {fileID: 1630553882}
   greenLamp: {fileID: 263174071}
@@ -83278,8 +83278,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 1270200480}
   yellowLamp: {fileID: 1066901971}
   greenLamp: {fileID: 1258431070}
@@ -83938,8 +83938,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 88e95f82df7604a94ba5cafd645382bb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   shape: 1
   radius: 0.045
   tube: 0.007
@@ -84328,8 +84328,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cec16a343968f07d680ce44e32414296, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   prompt: "E \u2014 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C"
   highlightRenderers:
   - {fileID: 1937486048}
@@ -84389,8 +84389,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bb1b292cef9613d71a949d71b9b1cc35, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   machineId: excavator-1
   displayName: "\u042D\u043A\u0441\u043A\u0430\u0432\u0430\u0442\u043E\u0440"
   cameraTarget: {fileID: 1703306691}
@@ -84459,8 +84459,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2590d047e387576398399762821baa08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   contacts:
   - {x: -1.25, y: 0, z: 2}
   - {x: -1.25, y: 0, z: -2}
@@ -85680,8 +85680,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &1455563323
 Rigidbody:
@@ -86195,8 +86195,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 02edb7e137f4526269343e31548ba641, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   prefab: {fileID: 4441695898877679227, guid: 3464e4dc88a8ac89f881f1de0377c12b, type: 3}
   prewarmCount: 0
 --- !u!4 &1467424982
@@ -86426,8 +86426,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0e0eb0a81286700c282e2b41d486a5ed, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   zoneCenter: {x: 0, y: -0.4, z: 0.45}
   zoneSize: {x: 1.05, y: 0.9, z: 0.9}
   capacity: 40
@@ -87907,8 +87907,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &1500054262
 Rigidbody:
@@ -88211,8 +88211,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1504474943
 GameObject:
   m_ObjectHideFlags: 0
@@ -88862,8 +88862,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 14
   radius: 0.042
   toothDepth: 0.008
@@ -89850,8 +89850,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 102681672}
 --- !u!1 &1534558969
 GameObject:
@@ -89980,8 +89980,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 17
   radius: 0.052447554
   toothDepth: 0.008
@@ -90250,8 +90250,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 1277469771}
   yellowLamp: {fileID: 176610498}
   greenLamp: {fileID: 102501376}
@@ -90693,8 +90693,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0e0eb0a81286700c282e2b41d486a5ed, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   zoneCenter: {x: 0, y: 0.7, z: 2.1}
   zoneSize: {x: 2.2, y: 1.4, z: 4.1}
   capacity: 200
@@ -91212,8 +91212,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 9
   radius: 0.021875
   toothDepth: 0.0065625003
@@ -91433,8 +91433,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 1309816681}
   yellowLamp: {fileID: 956228190}
   greenLamp: {fileID: 745216907}
@@ -91651,8 +91651,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 1878994796}
 --- !u!1 &1564415192
 GameObject:
@@ -91696,8 +91696,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 1366044079}
 --- !u!1 &1565764462
 GameObject:
@@ -93423,8 +93423,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 116737246}
 --- !u!1 &1587457953
 GameObject:
@@ -93471,8 +93471,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1589521936
 GameObject:
   m_ObjectHideFlags: 0
@@ -94315,8 +94315,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 17
   radius: 0.05
   toothDepth: 0.008
@@ -94399,8 +94399,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 02edb7e137f4526269343e31548ba641, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   prefab: {fileID: 4945004869522167772, guid: 2e743ea8d4802f84589cef382e2a5ef7, type: 3}
   prewarmCount: 0
 --- !u!4 &1602917034
@@ -95044,8 +95044,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 242c0ca5308ec87ac8dc1596b39d8b40, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   approachStart: {fileID: 312534486}
   control1: {fileID: 1039479029}
   control2: {fileID: 784895927}
@@ -95297,8 +95297,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0430\u043C\u0435\u043D\u044C"
 --- !u!54 &1631088086
 Rigidbody:
@@ -95672,8 +95672,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1639995858
 GameObject:
   m_ObjectHideFlags: 0
@@ -95944,8 +95944,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 1771196236}
   yellowLamp: {fileID: 87877825}
   greenLamp: {fileID: 49978487}
@@ -96000,8 +96000,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1644942646
 GameObject:
   m_ObjectHideFlags: 0
@@ -97175,8 +97175,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 08fd938628482fa55bfa37b0b0ab42b4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   path: {fileID: 1666003322}
   pool: {fileID: 1863740186}
   count: 5
@@ -97190,8 +97190,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5a8dcca05aa7ee5d8861c519bef888b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   points:
   - {fileID: 1352625835}
   - {fileID: 1027687708}
@@ -98214,8 +98214,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0430\u043C\u0435\u043D\u044C"
 --- !u!54 &1680041986
 Rigidbody:
@@ -98496,8 +98496,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1685325829
 GameObject:
   m_ObjectHideFlags: 0
@@ -98677,8 +98677,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 341448359}
 --- !u!1 &1693234203
 GameObject:
@@ -99143,8 +99143,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1700639433
 GameObject:
   m_ObjectHideFlags: 0
@@ -99355,8 +99355,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 8
   radius: 0.025
   toothDepth: 0.0075000003
@@ -99649,8 +99649,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1708804923
 GameObject:
   m_ObjectHideFlags: 0
@@ -101462,8 +101462,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &1738528446
 Rigidbody:
@@ -101905,8 +101905,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c1c04351c1234c11baa0b076de27554, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   path: {fileID: 1742943873}
   pools:
   - {fileID: 1467424981}
@@ -101929,8 +101929,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5a8dcca05aa7ee5d8861c519bef888b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   points:
   - {fileID: 760797527}
   - {fileID: 1564415193}
@@ -102234,8 +102234,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1749418324
 GameObject:
   m_ObjectHideFlags: 0
@@ -103674,8 +103674,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 116737246}
 --- !u!1 &1779356283
 GameObject:
@@ -104077,8 +104077,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &1788575126
 Rigidbody:
@@ -105102,8 +105102,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1811530774
 GameObject:
   m_ObjectHideFlags: 0
@@ -105460,8 +105460,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 08fd938628482fa55bfa37b0b0ab42b4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   path: {fileID: 1820915396}
   pool: {fileID: 340737943}
   count: 4
@@ -105475,8 +105475,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5a8dcca05aa7ee5d8861c519bef888b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   points:
   - {fileID: 1563512433}
   - {fileID: 1909337913}
@@ -105619,8 +105619,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 435c18b0c49a6b7dcaff12d47caa0996, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   groupA:
   - {fileID: 1940825930}
   - {fileID: 459122926}
@@ -105752,8 +105752,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 13
   radius: 0.04
   toothDepth: 0.008
@@ -105884,8 +105884,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1829724188
 GameObject:
   m_ObjectHideFlags: 0
@@ -106015,8 +106015,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &1829876075
 Rigidbody:
@@ -106512,8 +106512,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 341448359}
 --- !u!1 &1834842167
 GameObject:
@@ -106749,8 +106749,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1837012438
 GameObject:
   m_ObjectHideFlags: 0
@@ -106963,8 +106963,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &1839102158
 Rigidbody:
@@ -107091,8 +107091,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fab27b906d2a321c1949a60ec4722d79, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   spawnId: FromRoom
 --- !u!4 &1839158665
 Transform:
@@ -107918,8 +107918,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 02edb7e137f4526269343e31548ba641, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   prefab: {fileID: 3962241450113216704, guid: 5acdb4a6a3266b76e8493f4b4863154f, type: 3}
   prewarmCount: 0
 --- !u!4 &1863740187
@@ -108088,8 +108088,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1001 &1870198203
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -108383,8 +108383,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 9
   radius: 0.021875
   toothDepth: 0.0065625003
@@ -108960,8 +108960,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 037648407c08c02f6a9474f269f946c1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   granulePrefab: {fileID: 7940761866873832395, guid: c3234f20f5dea944b9893e88724037db, type: 3}
   count: 70
   areaSize: {x: 2.2, y: 3, z: 2.2}
@@ -109011,8 +109011,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 993466472}
   yellowLamp: {fileID: 989878229}
   greenLamp: {fileID: 360051387}
@@ -109473,8 +109473,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1889712016
 GameObject:
   m_ObjectHideFlags: 0
@@ -110307,8 +110307,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1914043255
 GameObject:
   m_ObjectHideFlags: 0
@@ -110354,8 +110354,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1914177308
 GameObject:
   m_ObjectHideFlags: 0
@@ -110560,8 +110560,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ba248299419635a0b9ce5ed1737903a4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   physics: {fileID: 1916005153}
   trackMarker: {fileID: 1916005148}
   slipStart: 0.25
@@ -110580,8 +110580,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2590d047e387576398399762821baa08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   contacts:
   - {x: -0.7, y: 0, z: 1.45}
   - {x: 0.7, y: 0, z: 1.45}
@@ -110609,8 +110609,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cec16a343968f07d680ce44e32414296, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   prompt: "E \u2014 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C"
   highlightRenderers:
   - {fileID: 1877090940}
@@ -110630,8 +110630,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f2725bc09ebdfa17e9e437d08f7837a0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   machineId: mechanism-1
   displayName: "\u041F\u043E\u043B\u0443\u043F\u0440\u043E\u0437\u0440\u0430\u0447\u043D\u0430\u044F
     \u043C\u0430\u0448\u0438\u043D\u0430"
@@ -110665,8 +110665,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8d3f0fff38e69b080a6e23c5ec67cbaf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   drive: {fileID: 1916005152}
   standAnchor: {fileID: 670987075}
   jacks:
@@ -110690,8 +110690,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b5e2e1b111c36decbb71cecbbdb66751, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   model: {fileID: 1916005158}
   physics: {fileID: 1916005153}
   useKinematicFallback: 0
@@ -110718,8 +110718,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3bc98f578188953b4a0380e85a558e6e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   model: {fileID: 1916005158}
   wheels:
   - {fileID: 829303206}
@@ -110754,15 +110754,15 @@ MonoBehaviour:
   forwardExtremumSlip: 0.35
   forwardExtremumValue: 1.05
   forwardAsymptoteSlip: 0.9
-  forwardAsymptoteValue: 0.72
+  forwardAsymptoteValue: 0.85
   sideExtremumSlip: 0.22
   sideExtremumValue: 1
   sideAsymptoteSlip: 0.6
-  sideAsymptoteValue: 0.68
+  sideAsymptoteValue: 0.85
   frontSideStiffness: 1
-  rearSideStiffness: 0.88
+  rearSideStiffness: 1.05
   handbrakeSideFactor: 0.7
-  combinedSlipLoss: 0.55
+  combinedSlipLoss: 0.35
   roadGrip: 1
   terrainGrip: 0.65
   looseSoilLoss: 0.3
@@ -110782,8 +110782,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: feb0a825faf0b097abfb7bdf4dd61b0d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   bodyRenderers:
   - {fileID: 888399619}
   - {fileID: 852782266}
@@ -110812,8 +110812,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c4389140c6e3eaa0ea6e4ebc1d9bf263, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   model: {fileID: 1916005158}
   steeringWheel: {fileID: 803416086}
   columnShafts:
@@ -110884,8 +110884,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bbf54eef55342c585901bf96a8dc1522, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   model: {fileID: 1916005158}
   inputShaft: {fileID: 250536220}
   countershaft: {fileID: 1767202612}
@@ -110949,8 +110949,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4f484ecd42bb65159a3ff0ed3cf50a71, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   model: {fileID: 1916005158}
   crankshaft: {fileID: 1409785894}
   camshaft: {fileID: 719416179}
@@ -111003,8 +111003,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c55a5fa753a520a3bc07b73a710d61a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   idleRpm: 800
   maxRpm: 6000
   rpmRiseRate: 3000
@@ -112123,8 +112123,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &1937473575
 GameObject:
   m_ObjectHideFlags: 0
@@ -112569,8 +112569,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 039a74dee86ff532799f5c5b649ff5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   redLamp: {fileID: 81817232}
   yellowLamp: {fileID: 1441877142}
   greenLamp: {fileID: 637386912}
@@ -113351,8 +113351,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 037648407c08c02f6a9474f269f946c1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   granulePrefab: {fileID: 7940761866873832395, guid: c3234f20f5dea944b9893e88724037db, type: 3}
   count: 200
   areaSize: {x: 3.2, y: 3, z: 3.2}
@@ -113817,8 +113817,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3ae4c715966f4e389abc11ad3bc3aa26, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   ring: {fileID: 2033864506}
   ringAxis: {x: 0, y: 0, z: 1}
   ringSpeed: 60
@@ -114470,8 +114470,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c1c04351c1234c11baa0b076de27554, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   path: {fileID: 1979514990}
   pools:
   - {fileID: 1467424981}
@@ -114494,8 +114494,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5a8dcca05aa7ee5d8861c519bef888b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   points:
   - {fileID: 1460946753}
   - {fileID: 1533243273}
@@ -115153,8 +115153,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 68f938b07b8be30f080f9137ea6ec0e7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   machines:
   - {fileID: 15901677}
   - {fileID: 1436400722}
@@ -115519,8 +115519,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &2001472558
 GameObject:
   m_ObjectHideFlags: 0
@@ -116054,8 +116054,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 859630993}
 --- !u!1001 &2011793312
 PrefabInstance:
@@ -116511,8 +116511,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &2015418543
 Rigidbody:
@@ -117366,8 +117366,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 295956973b3070b8d88bc80127a560c8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   signal: {fileID: 1878994796}
 --- !u!1 &2030457393
 GameObject:
@@ -117722,8 +117722,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c5f2e4569a03e97658db3c51c92eeafe, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   target: {fileID: 0}
   distance: 16
   minDistance: 5
@@ -118797,8 +118797,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0430\u043C\u0435\u043D\u044C"
 --- !u!54 &2051614596
 Rigidbody:
@@ -118942,8 +118942,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &2060549005
 GameObject:
   m_ObjectHideFlags: 0
@@ -119569,8 +119569,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &2073410040
 GameObject:
   m_ObjectHideFlags: 0
@@ -120625,8 +120625,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0430\u043C\u0435\u043D\u044C"
 --- !u!54 &2085977888
 Rigidbody:
@@ -121525,8 +121525,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &2098808325
 GameObject:
   m_ObjectHideFlags: 0
@@ -122170,8 +122170,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &2106972698
 GameObject:
   m_ObjectHideFlags: 0
@@ -122300,8 +122300,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &2107961158
 GameObject:
   m_ObjectHideFlags: 0
@@ -122614,8 +122614,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &2110996454
 GameObject:
   m_ObjectHideFlags: 0
@@ -122828,8 +122828,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0430\u043C\u0435\u043D\u044C"
 --- !u!54 &2112548401
 Rigidbody:
@@ -122973,8 +122973,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 88e95f82df7604a94ba5cafd645382bb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   shape: 1
   radius: 0.045
   tube: 0.007
@@ -123504,8 +123504,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &2126401732
 GameObject:
   m_ObjectHideFlags: 0
@@ -123637,8 +123637,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1001 &2127767709
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -124396,8 +124396,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e51d662dacac133f9b3f933b747fdb8e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   teeth: 9
   radius: 0.028205127
   toothDepth: 0.008
@@ -124499,8 +124499,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc6cefb3dc3726daeb11978b881b9d08, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
   materialName: "\u043A\u0438\u0440\u043F\u0438\u0447"
 --- !u!54 &2140685275
 Rigidbody:
@@ -124838,8 +124838,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cf7549ef09b7bd96687b318d35c02847, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1 &2147378221
 GameObject:
   m_ObjectHideFlags: 0
