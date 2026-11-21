@@ -2,7 +2,7 @@ using UnityEngine;
 
 // ПЗ 13–16 (цифровой двойник): постамент «полупрозрачной машины». На стенде машина стоит на четырёх
 // домкратах, колёса крутятся в воздухе. Как только включена передача (машина поехала бы), домкраты плавно
-// уходят в плиту, машина опускается колёсами на плиту — дальше её ведёт MechanismDrive.
+// опускаются к земле, машина встаёт колёсами на дорожки подъёмника — дальше её ведёт MechanismDrive.
 // Заезд обратно — по команде ReturnToStand (клавиша B у MechanismController): рядом с постаментом машина
 // встаёт на своё место, домкраты поднимают её. Машина и стенд — один объект сцены, стенд не двигается.
 public class MechanismStandMount : MonoBehaviour
@@ -11,7 +11,7 @@ public class MechanismStandMount : MonoBehaviour
 
     [SerializeField] private MechanismDrive drive;
     [SerializeField] private Transform standAnchor;      // поза машины на стенде (колёса в воздухе)
-    [SerializeField] private Transform[] jacks;          // масштаб по Y = высота домкрата, м (pivot — на плите)
+    [SerializeField] private Transform[] jacks;          // масштаб по Y = высота домкрата, м (pivot — на земле)
     [SerializeField] private float liftHeight = 0.15f;   // на сколько домкраты поднимают колёса над плитой, м
     [SerializeField] private float jackHeight = 0.43f;   // высота поднятого домкрата, м
     [SerializeField] private float jackRetracted = 0.02f;
@@ -20,7 +20,7 @@ public class MechanismStandMount : MonoBehaviour
     [SerializeField] private float returnMaxSpeed = 1.5f;   // и не быстрее, м/с
 
     private State state = State.OnStand;
-    private float progress;   // 0 — на домкратах, 1 — на плите
+    private float progress;   // 0 — на домкратах, 1 — на дорожках
 
     public State Current { get { return state; } }
     public bool OnStand { get { return state == State.OnStand; } }
@@ -70,7 +70,7 @@ public class MechanismStandMount : MonoBehaviour
             return false;
         }
 
-        // Ставим машину на плиту в позу стенда и поднимаем.
+        // Ставим машину на дорожки в позу стенда и поднимаем.
         if (drive != null)
         {
             drive.SetDriving(false);

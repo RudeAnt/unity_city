@@ -78,6 +78,7 @@ public static class ConstructionSiteBuilder
         manager.machines = new MachineBase[] { bulldozer, excavator, crane, truck };
         manager.machineCamera = machineCamera;
 
+        AddTrackMarkers(manager.machines);
         for (int i = 0; i < manager.machines.Length; i++)
         {
             MachineBase machine = manager.machines[i];
@@ -123,6 +124,61 @@ public static class ConstructionSiteBuilder
         steel = Mat("MachineSteel", C(130, 135, 140));
         concrete = Mat("SiteConcrete", C(170, 170, 165));
         tire = Mat("Tire", C(25, 25, 25));
+    }
+
+    // Следы на грунте (колея): TrackMarker с геометрией ходовой из этого сборщика. Гусеничные — по два пятна
+    // на борт (концы гусеницы), самосвал — точки касания четырёх WheelCollider, кран (неподвижный) — без следа.
+    public static void AddTrackMarkers(MachineBase[] machines)
+    {
+        if (machines == null) return;
+        foreach (MachineBase machine in machines)
+        {
+            if (machine == null || machine.GetComponent<TrackMarker>() != null) continue;
+            if (machine is BulldozerController) Tracks(machine, 1.3f, 2.1f, 0.7f);
+            else if (machine is ExcavatorController) Tracks(machine, 1.25f, 2.0f, 0.6f);
+            else if (machine is DumpTruckController)
+            {
+                DumpTruckController truck = (DumpTruckController)machine;
+                machine.gameObject.AddComponent<TrackMarker>().Configure(null,
+                    new[] { truck.frontLeft, truck.frontRight, truck.rearLeft, truck.rearRight }, 0.4f);   // ширина шины 0.4
+            }
+        }
+    }
+
+    private static void Tracks(MachineBase machine, float halfTrack, float halfLength, float width)
+    {
+        Vector3[] contacts =
+        {
+            new Vector3(-halfTrack, 0f, halfLength), new Vector3(-halfTrack, 0f, -halfLength),
+            new Vector3(halfTrack, 0f, halfLength), new Vector3(halfTrack, 0f, -halfLength),
+        };
+        machine.gameObject.AddComponent<TrackMarker>().Configure(contacts, null, width);
+    }
+
+    // Точечная правка готовой 02_City: добавить TrackMarker технике, поднять разрешение альфамапа под узкую
+    // колею и пересобрать стенд механизма (там свой TrackMarker). Остальная сцена не пересобирается.
+    [UnityEditor.MenuItem("Tools/Add Track Marks (02_City)")]
+    public static void AddTrackMarksInCity()
+    {
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(ScenePath(CitySceneBuilder.SceneName),
+            UnityEditor.SceneManagement.OpenSceneMode.Single);
+        ConstructionManager manager = Object.FindObjectOfType<ConstructionManager>();
+        if (manager == null)
+        {
+            Debug.LogError("ConstructionSiteBuilder: в 02_City нет ConstructionManager");
+            return;
+        }
+        AddTrackMarkers(manager.machines);
+        DeformableTerrain terrain = Object.FindObjectOfType<DeformableTerrain>();
+        if (terrain != null)
+        {
+            UnityEditor.SerializedObject so = new UnityEditor.SerializedObject(terrain);
+            so.FindProperty("alphamapResolution").intValue = 256;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+        SaveScene(scene, CitySceneBuilder.SceneName);
+        MechanismStandBuilder.RebuildInCity();
+        Debug.Log("ConstructionSiteBuilder: следы техники добавлены в " + CitySceneBuilder.SceneName);
     }
 
     private static GameObject MachineRoot(string name, Vector3 localPosition)

@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 using static BuildKit;
 
 // Editor-инструмент, ПЗ 13–16 (цифровой двойник): стенд «полупрозрачная машина» в 02_City —
-// на тротуаре у восточного забора стройплощадки (вне забора). Стенд (плита и домкраты) неподвижен,
+// на тротуаре у восточного забора стройплощадки (вне забора). Стенд (подъёмник: дорожки и домкраты) неподвижен,
 // машина — его дочерний объект «Car» с кинематическим Rigidbody: на стенде стоит на домкратах, с передачей
 // съезжает и едет (MechanismDrive, MechanismStandMount). Всё из примитивов; зубчатые колёса — меши из кода
 // (GearVisual). Координаты машины — локальные: начало — на земле под серединой, машина смотрит вдоль +Z,
@@ -19,7 +19,9 @@ public static class MechanismStandBuilder
     public static readonly Vector3 StandPosition = new Vector3(-46.95f, 0.15f, -60f);
     private const string RootName = "MechanismStand";
 
-    private const float PlateTop = 0.12f;
+    private const float RunwayTop = 0.08f;      // верх дорожек подъёмника (на них стоят колёса, когда машина опущена)
+    private const float RunwayX = 0.68f;        // ось дорожки (колея 1.4, шина 0.2)
+    private const float RunwayWidth = 0.28f;    // наружный край 0.82 — не шире кузова (±0.845)
     private const float StandLift = 0.15f;      // на сколько домкраты поднимают колёса над плитой
     private const float WheelRadius = 0.32f;
     private const float WheelY = WheelRadius;   // ось колёс над землёй (в координатах машины)
@@ -36,7 +38,8 @@ public static class MechanismStandBuilder
 
     // Кузов (в координатах машины): по ним же проверяются габариты.
     private const float HoodY = 0.93f;          // центр капота и крышки багажника (толщина 0.03)
-    private const float FloorTop = 0.13f;       // верх днища
+    private const float FloorTop = 0.13f;       // верх рамы (лонжеронов) — нижняя граница для внутренних деталей
+    private const float RailX = 0.37f;          // лонжероны рамы: внутри колёс даже при полном повороте руля
     private const float SideInnerX = 0.815f;    // внутренняя грань боковин
     private const float FrontInnerZ = 1.935f;
     private const float RearInnerZ = -1.735f;
@@ -45,7 +48,7 @@ public static class MechanismStandBuilder
     private static readonly float[] GearZ = { 0.2f, 0.1f, 0f, -0.1f, -0.2f };   // пары 1…5 передач
 
     private static Material bodyMat, housingMat, glass, crankMat, pistonMat, rodMat, valveMat, gearIdle, gearActive,
-        shaftMat, diffMat, spiderMat, tireMat, rimMat, standMat, steelMat, sparkMat, plugMat;
+        shaftMat, diffMat, spiderMat, tireMat, rimMat, standMat, steelMat, sparkMat, plugMat, liftMat, frameMat;
 
     // Пересобрать только стенд в 02_City (остальная сцена не трогается). Для batch: -executeMethod MechanismStandBuilder.RebuildInCity
     [MenuItem("Tools/Rebuild Mechanism Stand (02_City)")]
@@ -76,23 +79,25 @@ public static class MechanismStandBuilder
         root.transform.position = StandPosition;
         Transform t = root.transform;
 
-        // Стенд: плита (на неё можно встать и заехать) и четыре домкрата под мостами (pivot — на плите,
-        // масштаб по Y = высота: MechanismStandMount опускает их, когда машина съезжает).
-        Box("StandPlate", t, new Vector3(0f, PlateTop * 0.5f, 0f), new Vector3(1.8f, PlateTop, 4f), standMat, true);
-        float jackHeight = StandLift + JackTop;   // от плиты до балки моста поднятой машины
+        // Стенд-подъёмник: две дорожки под колёсами (с коллайдером — на них стоит машина и игрок), поперечины,
+        // упоры колёс и ступеньки-заезды на концах, четыре домкрата под мостами (pivot — на земле, масштаб по Y =
+        // высота: MechanismStandMount опускает их, когда машина съезжает). Между дорожками — земля, не «ковёр».
+        BuildLift(t);
+        float jackHeight = RunwayTop + StandLift + JackTop;   // от земли до балки моста поднятой машины
         List<Transform> jacks = new List<Transform>();
         float[] jackZ = { FrontAxleZ, RearAxleZ };
         foreach (float z in jackZ)
         {
-            foreach (float x in new[] { -0.45f, 0.45f })
+            foreach (float x in new[] { -0.48f, 0.48f })   // между лонжеронами рамы и дорожками
             {
-                Transform jack = Empty("Jack", t, new Vector3(x, PlateTop, z)).transform;
-                Box("Post", jack, new Vector3(0f, 0.5f, 0f), new Vector3(0.12f, 1f, 0.12f), steelMat, false);
+                Box("JackBase", t, new Vector3(x, 0.015f, z), new Vector3(0.11f, 0.03f, 0.16f), liftMat, false);
+                Transform jack = Empty("Jack", t, new Vector3(x, 0f, z)).transform;
+                Box("Post", jack, new Vector3(0f, 0.5f, 0f), new Vector3(0.1f, 1f, 0.1f), steelMat, false);
                 jack.localScale = new Vector3(1f, jackHeight, 1f);
                 jacks.Add(jack);
             }
         }
-        Transform anchor = Empty("CarAnchor", t, new Vector3(0f, PlateTop + StandLift, 0f)).transform;
+        Transform anchor = Empty("CarAnchor", t, new Vector3(0f, RunwayTop + StandLift, 0f)).transform;
 
         // Машина: всё, что едет, — внутри Car.
         GameObject car = Empty("Car", t, anchor.localPosition);
@@ -112,6 +117,7 @@ public static class MechanismStandBuilder
         Transform engine = BuildEngine(c, model, visuals);
         Transform gearbox = BuildGearbox(c, visuals);
         Transform driveline = BuildDriveline(c, visuals);
+        Transform chassis = BuildChassis(c);
         Renderer[] panels = BuildBody(c);
 
         BodyTransparency transparency = car.AddComponent<BodyTransparency>();
@@ -140,7 +146,14 @@ public static class MechanismStandBuilder
         seat.highlightRenderers = tires.ToArray();
         SetLayer(car, PhysicsLayers.Machine);
 
-        CheckBounds(c, new[] { engine, gearbox, driveline });
+        // Колея на Terrain площадки (если машина заехала туда): четыре колеса, шина 0.2 м.
+        car.AddComponent<TrackMarker>().Configure(new[]
+        {
+            new Vector3(-TrackHalf, 0f, FrontAxleZ), new Vector3(TrackHalf, 0f, FrontAxleZ),
+            new Vector3(-TrackHalf, 0f, RearAxleZ), new Vector3(TrackHalf, 0f, RearAxleZ),
+        }, null, 0.2f);
+
+        CheckBounds(c, new[] { engine, gearbox, driveline }, chassis);
     }
 
     private static void CreateMaterials()
@@ -170,6 +183,8 @@ public static class MechanismStandBuilder
         steelMat = Mat("MechSteel", C(150, 150, 155));
         sparkMat = Glow("MechSpark", C(255, 255, 160), new Color(2f, 2f, 0.6f));
         plugMat = Mat("MechPlug", C(240, 240, 235));          // изолятор свечи — белый
+        liftMat = Mat("MechLift", C(235, 185, 30));           // упоры и основания подъёмника — жёлтые
+        frameMat = Mat("MechFrame", C(55, 58, 64));           // рама машины — тёмная сталь
     }
 
     // ---------- Двигатель ----------
@@ -405,6 +420,62 @@ public static class MechanismStandBuilder
         return go;
     }
 
+    // ---------- Подъёмник стенда ----------
+
+    private static void BuildLift(Transform t)
+    {
+        Transform lift = Empty("Lift", t, Vector3.zero).transform;
+        float zFront = 1.9f, zRear = -1.7f, length = zFront - zRear, zMid = (zFront + zRear) * 0.5f;
+        foreach (float side in new[] { -1f, 1f })
+        {
+            float x = side * RunwayX;
+            Box("Runway", lift, new Vector3(x, RunwayTop * 0.5f, zMid), new Vector3(RunwayWidth, RunwayTop, length), standMat, true);
+            // Бортики-упоры на концах дорожки (колёса стоят между ними) и низкие ступеньки-заезды.
+            Box("WheelStop", lift, new Vector3(x, RunwayTop + 0.02f, zFront - 0.03f), new Vector3(RunwayWidth, 0.04f, 0.05f), liftMat, false);
+            Box("WheelStop", lift, new Vector3(x, RunwayTop + 0.02f, zRear + 0.03f), new Vector3(RunwayWidth, 0.04f, 0.05f), liftMat, false);
+            Box("Step", lift, new Vector3(x, 0.02f, zFront + 0.15f), new Vector3(RunwayWidth, 0.04f, 0.3f), standMat, false);
+            Box("Step", lift, new Vector3(x, 0.02f, zRear - 0.15f), new Vector3(RunwayWidth, 0.04f, 0.3f), standMat, false);
+        }
+        // Поперечины между дорожками: по концам и посередине.
+        float inner = 2f * (RunwayX - RunwayWidth * 0.5f);
+        foreach (float z in new[] { zFront - 0.1f, zMid, zRear + 0.1f })
+        {
+            Box("CrossBeam", lift, new Vector3(0f, 0.03f, z), new Vector3(inner, 0.06f, 0.1f), standMat, false);
+        }
+    }
+
+    // ---------- Рама машины (днище) ----------
+
+    // Рама: два лонжерона, поперечины, кронштейны к передней балке и к картеру заднего моста, опоры двигателя;
+    // картер моста — труба вокруг полуосей и корпус дифференциала (полупрозрачные, видно шестерни).
+    // Всегда непрозрачная (кроме картера) — снизу и сбоку видно, на чём держатся мосты.
+    private static Transform BuildChassis(Transform t)
+    {
+        Transform frame = Empty("Chassis", t, Vector3.zero).transform;
+        float railH = 0.06f, railY = FloorTop - railH * 0.5f;
+        float zFront = 1.85f, zRear = -1.65f;
+        foreach (float side in new[] { -1f, 1f })
+        {
+            float x = side * RailX;
+            Box("Rail", frame, new Vector3(x, railY, (zFront + zRear) * 0.5f), new Vector3(0.08f, railH, zFront - zRear), frameMat, false);
+            // Кронштейны: от лонжерона вверх к балке переднего моста и к трубе заднего моста.
+            float frontBottom = WheelY - 0.02f, rearBottom = WheelY - 0.04f;
+            Box("FrontAxleMount", frame, new Vector3(x, (FloorTop + frontBottom) * 0.5f, FrontAxleZ), new Vector3(0.06f, frontBottom - FloorTop, 0.06f), frameMat, false);
+            Box("RearAxleMount", frame, new Vector3(x, (FloorTop + rearBottom) * 0.5f, RearAxleZ), new Vector3(0.06f, rearBottom - FloorTop, 0.06f), frameMat, false);
+            // Опоры двигателя: от поперечины к низу блока.
+            float blockBottom = CrankY - 0.10f;
+            Box("EngineMount", frame, new Vector3(side * 0.1f, (FloorTop + blockBottom) * 0.5f, 0.85f), new Vector3(0.05f, blockBottom - FloorTop, 0.05f), frameMat, false);
+        }
+        foreach (float z in new[] { 1.75f, 0.85f, 0f, -0.75f, -1.55f })
+        {
+            Box("CrossMember", frame, new Vector3(0f, FloorTop - 0.025f, z), new Vector3(2f * RailX - 0.08f, 0.05f, 0.08f), frameMat, false);
+        }
+        GameObject axleTube = Cyl("RearAxleHousing", frame, new Vector3(0f, WheelY, RearAxleZ), 0.08f, 1.1f, housingMat, ColNone);
+        axleTube.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        Sph("DiffHousing", frame, new Vector3(0.03f, WheelY, RearAxleZ), 0.3f, housingMat, false);
+        return frame;
+    }
+
     // ---------- Кузов ----------
 
     // Панели кузова (прозрачность переключает T) и стёкла (всегда стекло). Возвращает рендереры панелей.
@@ -420,7 +491,7 @@ public static class MechanismStandBuilder
             panels.Add(go.GetComponent<Renderer>());
         };
 
-        // Высоты — от земли; капот и крышка багажника — HoodY, днище — под двигателем и мостами (между колёсами).
+        // Высоты — от земли; капот и крышка багажника — HoodY. Снизу кузов открыт: там рама (BuildChassis).
         float h = HoodY;
         panel("SideLeft", new Vector3(-0.83f, h - 0.22f, 0.1f), new Vector3(0.03f, 0.42f, 3.7f), 0f);
         panel("SideRight", new Vector3(0.83f, h - 0.22f, 0.1f), new Vector3(0.03f, 0.42f, 3.7f), 0f);
@@ -429,7 +500,6 @@ public static class MechanismStandBuilder
         panel("RearPanel", new Vector3(0f, h - 0.22f, -1.75f), new Vector3(1.69f, 0.45f, 0.03f), 0f);
         panel("TrunkLid", new Vector3(0f, h, -1.4f), new Vector3(1.69f, 0.03f, 0.7f), 0f);
         panel("Roof", new Vector3(0f, h + 0.45f, -0.35f), new Vector3(1.5f, 0.03f, 1.2f), 0f);
-        panel("Floor", new Vector3(0f, FloorTop - 0.015f, 0.1f), new Vector3(0.84f, 0.03f, 3.6f), 0f);
         panel("FenderFL", new Vector3(-0.72f, h - 0.18f, FrontAxleZ), new Vector3(0.24f, 0.04f, 0.8f), 0f);
         panel("FenderFR", new Vector3(0.72f, h - 0.18f, FrontAxleZ), new Vector3(0.24f, 0.04f, 0.8f), 0f);
         panel("FenderRL", new Vector3(-0.72f, h - 0.18f, RearAxleZ), new Vector3(0.24f, 0.04f, 0.8f), 0f);
@@ -457,7 +527,7 @@ public static class MechanismStandBuilder
     // Габарит всех внутренних деталей (двигатель, коробка, трансмиссия без колёс) в координатах машины.
     // Вращающиеся узлы учитываются «заметённым» цилиндром вокруг своей оси (кулачки, шейки, сателлиты в любом
     // положении), поршни стоят в ВМТ, клапаны закрыты — это их верхние положения. Запас до кузова ≥ BodyMargin.
-    private static void CheckBounds(Transform car, Transform[] groups)
+    private static void CheckBounds(Transform car, Transform[] groups, Transform chassis)
     {
         Dictionary<Transform, Vector3> sweeps = new Dictionary<Transform, Vector3>();
         foreach (Transform g in groups)
@@ -495,13 +565,28 @@ public static class MechanismStandBuilder
         string report = "MechanismStandBuilder: габариты внутренних деталей (от земли под машиной, м):\n" +
             "  верх внутренних деталей = " + top.ToString("0.000") + " (" + topName + "), низ капота = " + hoodBottom.ToString("0.000") +
             ", запас сверху = " + topGap.ToString("0.000") + "\n" +
-            "  низ = " + bottom.ToString("0.000") + " (" + bottomName + "), верх днища = " + FloorTop.ToString("0.000") +
+            "  низ = " + bottom.ToString("0.000") + " (" + bottomName + "), верх рамы = " + FloorTop.ToString("0.000") +
             ", запас снизу = " + bottomGap.ToString("0.000") + "\n" +
             "  бока: x = " + all.min.x.ToString("0.000") + "…" + all.max.x.ToString("0.000") + ", боковины ±" + SideInnerX.ToString("0.000") +
             ", запас = " + sideGap.ToString("0.000") + "\n" +
             "  перед/зад: z = " + all.min.z.ToString("0.000") + "…" + all.max.z.ToString("0.000") + ", запас спереди = " +
             frontGap.ToString("0.000") + ", сзади = " + rearGap.ToString("0.000");
+        // Рама и картер моста: внутри кузова по бокам, спереди и сзади, над землёй (дорожный просвет).
+        Bounds frame = new Bounds();
+        bool anyFrame = false;
+        foreach (Renderer r in chassis.GetComponentsInChildren<Renderer>(true))
+        {
+            Bounds b = PartBounds(r, car, sweeps);
+            if (!anyFrame) { frame = b; anyFrame = true; } else frame.Encapsulate(b);
+        }
+        float frameSide = SideInnerX - Mathf.Max(-frame.min.x, frame.max.x);
+        float frameFront = FrontInnerZ - frame.max.z, frameRear = frame.min.z - RearInnerZ;
+        float clearance = frame.min.y;
+        report += "\n  рама: x = " + frame.min.x.ToString("0.000") + "…" + frame.max.x.ToString("0.000") + " (запас " + frameSide.ToString("0.000") +
+                  "), z = " + frame.min.z.ToString("0.000") + "…" + frame.max.z.ToString("0.000") + " (запас " + frameFront.ToString("0.000") +
+                  " / " + frameRear.ToString("0.000") + "), низ = " + clearance.ToString("0.000") + " над землёй, верх рамы = " + FloorTop.ToString("0.000");
         float worst = Mathf.Min(Mathf.Min(topGap, bottomGap), Mathf.Min(sideGap, Mathf.Min(frontGap, rearGap)));
+        worst = Mathf.Min(worst, Mathf.Min(frameSide, Mathf.Min(frameFront, Mathf.Min(frameRear, clearance))));
         if (worst < BodyMargin - 0.0005f) Debug.LogError(report + "\n  ЗАПАС МЕНЬШЕ " + BodyMargin + " м!");
         else Debug.Log(report + "\n  всё внутри кузова, запас ≥ " + BodyMargin + " м");
     }

@@ -7,7 +7,8 @@ using UnityEngine;
 // (против часовой стрелки сверху; в Unity положительный поворот вокруг Y — по часовой, поэтому знак обратный).
 // k — масштаб оборотов: на высшей передаче при максимальных оборотах машина едет ровно maxSpeedKmh.
 // Перед шагом — BoxCast по габариту кузова (низ габарита поднят на высоту бордюра): упёрлись — стоп.
-// Высота и наклон — по Raycast вниз под четырьмя колёсами (Terrain, тротуар, стенд), плавно.
+// Высота и наклон — по Raycast вниз под четырьмя колёсами (Terrain, тротуар, стенд), плавно;
+// на Terrain площадки высота берётся без колеи (DeformableTerrain.SampleGround).
 [RequireComponent(typeof(Rigidbody))]
 public class MechanismDrive : MonoBehaviour
 {
@@ -250,6 +251,8 @@ public class MechanismDrive : MonoBehaviour
             {
                 best = hits[i].distance;
                 height = hits[i].point.y;
+                // На рельефе площадки — высота без колеи (DeformableTerrain): в свой след машина не проседает.
+                if (c is TerrainCollider) height = DeformableTerrain.SampleGround(hits[i].point, height);
             }
         }
         return best < float.MaxValue ? 1 : 0;

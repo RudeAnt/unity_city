@@ -10,6 +10,11 @@ using UnityEngine;
 // Окраска: в рабочую копию добавляется второй TerrainLayer (тёмный влажный грунт, текстура создаётся в коде),
 // его вес в альфамапе растёт с глубиной ямы; свежая куча подкрашивается слабее. Альфамап обновляется
 // только в изменённом окне и только вместе с SyncHeightmap.
+// Колея (ПЗ 12–16, следы техники, TrackMarker → AddRut): отдельный слой «глубина колеи» rut[,] поверх рельефа.
+// В Terrain уходит heights − rut, а GetHeight/SampleGround (посадка кинематической техники, копание) берут
+// heights без колеи — машины не проваливаются в собственный след, объём грунта и ковш колея не меняет.
+// Глубина колеи берётся максимумом (не суммой) и не больше maxRutDepth — повторный проезд не углубляет.
+// Затемнение — третий слой (утоптанный тёмный грунт, текстура в коде), вес — по глубине колеи.
 [RequireComponent(typeof(Terrain))]
 public class DeformableTerrain : MonoBehaviour
 {
@@ -28,18 +33,25 @@ public class DeformableTerrain : MonoBehaviour
 
     [Header("Окраска по глубине (второй слой)")]
     [SerializeField] private bool paintByDepth = true;
-    [SerializeField] private int alphamapResolution = 128;   // 60 м / 128 ≈ 0.47 м на тексель
+    [SerializeField] private int alphamapResolution = 256;   // 60 м / 256 ≈ 0.23 м на тексель (видна узкая колея)
     [SerializeField] private float wetFullDepth = 0.6f;      // на этой глубине ниже нулевого уровня — полностью тёмный грунт
     [SerializeField] private float pileTint = 0.45f;         // доля тёмного слоя на свежей куче
     [SerializeField] private float pileTintHeight = 0.4f;    // высота кучи, на которой подкраска максимальна
     [SerializeField] private Color wetSoilColor = new Color(0.33f, 0.24f, 0.17f);
+
+    [Header("Колея (следы техники, третий слой)")]
+    [SerializeField] private float maxRutDepth = 0.04f;      // жёсткий предел глубины колеи, м
+    [SerializeField] private float rutDarkness = 0.85f;      // вес тёмного слоя на дне колеи полной глубины
+    [SerializeField] private float rutFullDarkDepth = 0.02f; // с этой глубины колея затемнена полностью (rutDarkness)
+    [SerializeField] private Color rutSoilColor = new Color(0.2f, 0.15f, 0.11f);
 
     private Terrain terrain;
     private TerrainCollider terrainCollider;
     private TerrainData originalData;
     private TerrainData workData;
 
-    private float[,] heights;            // [z, x], нормированные 0..1 — копия карты высот в памяти
+    private float[,] heights;            // [z, x], нормированные 0..1 — копия карты высот в памяти (без колеи)
+    private float[,] rut;                // [z, x], нормированная глубина колеи (вычитается только при выгрузке)
     private int resolution;
     private Vector3 origin;
     private Vector3 size;
@@ -59,6 +71,8 @@ public class DeformableTerrain : MonoBehaviour
 
     private TerrainLayer wetLayer;
     private Texture2D wetTexture;
+    private TerrainLayer rutLayer;
+    private Texture2D rutTexture;
     private int alphaRes;
     private bool alphaDirty;
     private int alphaMinX, alphaMinZ, alphaMaxX, alphaMaxZ;   // окно в отсчётах карты высот
@@ -71,6 +85,7 @@ public class DeformableTerrain : MonoBehaviour
     public float MaxDigDepth { get { return maxDigDepth; } }
     public int SyncCount { get { return syncCount; } }
     public float CellArea { get { return cellX * cellZ; } }
+    public float MaxRutDepth { get { return maxRutDepth; } }
 
     private void Awake()
     {
@@ -97,6 +112,7 @@ public class DeformableTerrain : MonoBehaviour
         cellX = size.x / (resolution - 1);
         cellZ = size.z / (resolution - 1);
         heights = workData.GetHeights(0, 0, resolution, resolution);
+        rut = new float[resolution, resolution];
 
         zeroLevel = origin.y + heights[0, 0] * size.y;
         minNorm = Mathf.Clamp01((zeroLevel - maxDigDepth - origin.y) / size.y);
@@ -112,11 +128,38 @@ public class DeformableTerrain : MonoBehaviour
         TerrainLayer[] layers = workData.terrainLayers;
         if (!paintByDepth || layers == null || layers.Length == 0 || layers[0] == null) return;
 
+        wetTexture = SoilTexture("WetSoil (runtime)", wetSoilColor, 5, 0.15f);
+        wetLayer = new TerrainLayer();
+        wetLayer.name = "WetSoil (runtime)";
+        wetLayer.diffuseTexture = wetTexture;
+        wetLayer.tileSize = layers[0].tileSize;
+        wetLayer.smoothness = 0.35f;   // влажный грунт слегка блестит
+
+        // Третий слой — утоптанный тёмный грунт колеи: темнее и с поперечными «грунтозацепами».
+        rutTexture = SoilTexture("RutSoil (runtime)", rutSoilColor, 11, 0.25f);
+        rutLayer = new TerrainLayer();
+        rutLayer.name = "RutSoil (runtime)";
+        rutLayer.diffuseTexture = rutTexture;
+        rutLayer.tileSize = layers[0].tileSize * 0.5f;
+        rutLayer.smoothness = 0.1f;
+
+        workData.terrainLayers = new TerrainLayer[] { layers[0], wetLayer, rutLayer };
+        workData.alphamapResolution = Mathf.Clamp(alphamapResolution, 16, 512);
+        alphaRes = workData.alphamapResolution;
+        float[,,] alphas = new float[alphaRes, alphaRes, 3];
+        for (int z = 0; z < alphaRes; z++)
+            for (int x = 0; x < alphaRes; x++) alphas[z, x, 0] = 1f;
+        workData.SetAlphamaps(0, 0, alphas);
+    }
+
+    // Процедурная текстура грунта (тон color, шум с зерном seed, контраст contrast).
+    private static Texture2D SoilTexture(string name, Color color, int seed, float contrast)
+    {
         const int n = 64;
-        wetTexture = new Texture2D(n, n, TextureFormat.RGBA32, true);
-        wetTexture.name = "WetSoil (runtime)";
+        Texture2D texture = new Texture2D(n, n, TextureFormat.RGBA32, true);
+        texture.name = name;
         Color[] pixels = new Color[n * n];
-        System.Random random = new System.Random(5);
+        System.Random random = new System.Random(seed);
         for (int y = 0; y < n; y++)
         {
             for (int x = 0; x < n; x++)
@@ -124,28 +167,15 @@ public class DeformableTerrain : MonoBehaviour
                 float u = x / (float)n * Mathf.PI * 2f, v = y / (float)n * Mathf.PI * 2f;
                 float noise = 0.5f * Mathf.Sin(u * 4f + Mathf.Cos(v * 3f)) * Mathf.Cos(v * 2f)
                             + 0.5f * ((float)random.NextDouble() - 0.5f) * 2f;
-                Color c = wetSoilColor * (0.85f + 0.15f * noise);
+                Color c = color * (1f - contrast + contrast * noise);
                 c.a = 1f;
                 pixels[y * n + x] = c;
             }
         }
-        wetTexture.SetPixels(pixels);
-        wetTexture.wrapMode = TextureWrapMode.Repeat;
-        wetTexture.Apply(true);
-
-        wetLayer = new TerrainLayer();
-        wetLayer.name = "WetSoil (runtime)";
-        wetLayer.diffuseTexture = wetTexture;
-        wetLayer.tileSize = layers[0].tileSize;
-        wetLayer.smoothness = 0.35f;   // влажный грунт слегка блестит
-
-        workData.terrainLayers = new TerrainLayer[] { layers[0], wetLayer };
-        workData.alphamapResolution = Mathf.Clamp(alphamapResolution, 16, 512);
-        alphaRes = workData.alphamapResolution;
-        float[,,] alphas = new float[alphaRes, alphaRes, 2];
-        for (int z = 0; z < alphaRes; z++)
-            for (int x = 0; x < alphaRes; x++) alphas[z, x, 0] = 1f;
-        workData.SetAlphamaps(0, 0, alphas);
+        texture.SetPixels(pixels);
+        texture.wrapMode = TextureWrapMode.Repeat;
+        texture.Apply(true);
+        return texture;
     }
 
     private void OnDestroy()
@@ -157,6 +187,8 @@ public class DeformableTerrain : MonoBehaviour
         if (workData != null) Destroy(workData);
         if (wetLayer != null) Destroy(wetLayer);
         if (wetTexture != null) Destroy(wetTexture);
+        if (rutLayer != null) Destroy(rutLayer);
+        if (rutTexture != null) Destroy(rutTexture);
     }
 
     // Ближайшая высота земли: рельеф площадки, если точка над ним, иначе fallback (земля города).
@@ -320,6 +352,40 @@ public class DeformableTerrain : MonoBehaviour
         if (changed) MarkDirty(x0, z0, x1, z1);
     }
 
+    // Колея вдоль отрезка a→b (след колеса или гусеницы): полоса полуширины halfWidth на глубину depth
+    // (не больше maxRutDepth), за ней мягкий край softEdge (smoothstep до нуля). Глубина — максимум
+    // с уже имеющейся: повторный проезд колею не углубляет. Рельеф (heights) не трогается.
+    public void AddRut(Vector3 a, Vector3 b, float halfWidth, float depth, float softEdge)
+    {
+        if (rut == null || !IsEditable(a) || !IsEditable(b)) return;
+        float target = Mathf.Clamp(depth, 0f, maxRutDepth) / size.y;
+        if (target <= 0f) return;
+        float reach = halfWidth + Mathf.Max(0f, softEdge);
+        Vector3 mid = (a + b) * 0.5f;
+        Vector2 a2 = new Vector2(a.x, a.z), ab = new Vector2(b.x - a.x, b.z - a.z);
+        float abLen2 = Mathf.Max(1e-6f, ab.sqrMagnitude);
+        int x0, z0, x1, z1;
+        Window(mid, reach + ab.magnitude * 0.5f, out x0, out z0, out x1, out z1);
+
+        bool changed = false;
+        for (int z = z0; z <= z1; z++)
+        {
+            for (int x = x0; x <= x1; x++)
+            {
+                Vector2 p = new Vector2(origin.x + x * cellX, origin.z + z * cellZ);
+                float t = Mathf.Clamp01(Vector2.Dot(p - a2, ab) / abLen2);
+                float dist = (p - (a2 + ab * t)).magnitude;
+                if (dist >= reach) continue;
+                float w = dist <= halfWidth ? 1f : 1f - Mathf.SmoothStep(0f, 1f, (dist - halfWidth) / (reach - halfWidth));
+                float r = target * w;
+                if (r <= rut[z, x] + 1e-7f) continue;
+                rut[z, x] = r;
+                changed = true;
+            }
+        }
+        if (changed) MarkDirty(x0, z0, x1, z1, false);
+    }
+
     // ---------- Внутреннее ----------
 
     private bool CanEdit(Vector3 center)
@@ -355,6 +421,12 @@ public class DeformableTerrain : MonoBehaviour
 
     private void MarkDirty(int x0, int z0, int x1, int z1)
     {
+        MarkDirty(x0, z0, x1, z1, true);
+    }
+
+    // relax = false — только выгрузка (колея): осыпание не перезапускается, окно выгружается один раз.
+    private void MarkDirty(int x0, int z0, int x1, int z1, bool relax)
+    {
         if (!dirty)
         {
             dirtyMinX = x0; dirtyMinZ = z0; dirtyMaxX = x1; dirtyMaxZ = z1;
@@ -367,7 +439,8 @@ public class DeformableTerrain : MonoBehaviour
             dirtyMaxX = Mathf.Max(dirtyMaxX, x1);
             dirtyMaxZ = Mathf.Max(dirtyMaxZ, z1);
         }
-        relaxFramesLeft = 8;   // ещё несколько кадров даём откосам осыпаться
+        if (relax) relaxFramesLeft = 8;   // ещё несколько кадров даём откосам осыпаться
+        else if (relaxFramesLeft <= 0) relaxFramesLeft = 1;
     }
 
     // Осыпание: если соседние отсчёты отличаются сильнее maxStepNorm, грунт пересыпается сверху вниз
@@ -464,7 +537,7 @@ public class DeformableTerrain : MonoBehaviour
         int d = az1 - az0 + 1;
         if (w <= 0 || d <= 0) return;
 
-        float[,,] block = new float[d, w, 2];
+        float[,,] block = new float[d, w, 3];
         for (int z = 0; z < d; z++)
         {
             for (int x = 0; x < w; x++)
@@ -474,14 +547,36 @@ public class DeformableTerrain : MonoBehaviour
                 float wet = dh < 0f
                     ? Mathf.SmoothStep(0f, 1f, -dh / wetFullDepth)
                     : pileTint * Mathf.SmoothStep(0f, 1f, dh / pileTintHeight);
-                block[z, x, 0] = 1f - wet;
+                float dark = rutDarkness * Mathf.SmoothStep(0f, 1f, RutDepth(p) / Mathf.Max(0.001f, rutFullDarkDepth));
+                wet *= 1f - dark;
+                block[z, x, 0] = 1f - wet - dark;
                 block[z, x, 1] = wet;
+                block[z, x, 2] = dark;
             }
         }
         workData.SetAlphamaps(ax0, az0, block);
     }
 
-    // Отдаёт в TerrainData только изменённое окно.
+    // Глубина колеи в точке, м: максимум из ближайших отсчётов (тексель альфамапа крупнее отсчёта высот,
+    // так узкая колея не теряется при выборке).
+    private float RutDepth(Vector3 world)
+    {
+        float fx = (world.x - origin.x) / cellX;
+        float fz = (world.z - origin.z) / cellZ;
+        int cx = Mathf.RoundToInt(fx), cz = Mathf.RoundToInt(fz);
+        float best = 0f;
+        for (int z = cz - 1; z <= cz + 1; z++)
+        {
+            for (int x = cx - 1; x <= cx + 1; x++)
+            {
+                if (x < 0 || z < 0 || x >= resolution || z >= resolution) continue;
+                best = Mathf.Max(best, rut[z, x]);
+            }
+        }
+        return best * size.y;
+    }
+
+    // Отдаёт в TerrainData только изменённое окно (рельеф минус колея).
     private void Upload(int x0, int z0, int x1, int z1)
     {
         int w = x1 - x0 + 1;
@@ -490,7 +585,7 @@ public class DeformableTerrain : MonoBehaviour
         float[,] block = new float[d, w];
         for (int z = 0; z < d; z++)
         {
-            for (int x = 0; x < w; x++) block[z, x] = heights[z0 + z, x0 + x];
+            for (int x = 0; x < w; x++) block[z, x] = Mathf.Max(0f, heights[z0 + z, x0 + x] - rut[z0 + z, x0 + x]);
         }
         workData.SetHeightsDelayLOD(x0, z0, block);
         needsSync = true;
