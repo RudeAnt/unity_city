@@ -8,6 +8,8 @@ using UnityEngine;
 // по одному, как у настоящего поезда. Колёсные пары крутятся со скоростью v / r.
 // Двери (TrainDoors): после полной остановки открываются, за warningTime до конца стоянки мигает огонёк,
 // по таймеру двери закрываются (даже если кто-то не успел), и поезд трогается только при свободных проёмах.
+// Посадка и высадка (StationPassengers): пока путь к дверям занят, отсчёт стоянки замирает перед огоньком,
+// но не дольше maxPassengerWait — потом двери всё равно закрываются.
 public class TrainController : MonoBehaviour
 {
     public Transform stationStop;         // точка, где должен встать центр поезда
@@ -35,6 +37,8 @@ public class TrainController : MonoBehaviour
     [Header("Двери")]
     [SerializeField] private TrainDoors doors;
     [SerializeField] private float warningTime = 2f;      // огонёк мигает за столько секунд до закрытия, с
+    [SerializeField] private StationPassengers passengers;
+    [SerializeField] private float maxPassengerWait = 15f; // дольше пассажиров не ждём, с
 
     private enum Phase { Arriving, Dwell, Closing, Holding, Departing, Away }
 
@@ -46,6 +50,18 @@ public class TrainController : MonoBehaviour
     private float timer;
     private float stopDistance;   // расстояние по пути до точки остановки, м
     private float wheelAngle;
+    private float passengerWait;
+
+    // Можно выходить и заходить: стоим, двери открыты полностью, огонёк ещё не мигает.
+    public bool BoardingOpen
+    {
+        get { return phase == Phase.Dwell && timer > warningTime && (doors == null || doors.IsOpen); }
+    }
+
+    public void SetPassengers(StationPassengers newPassengers)
+    {
+        passengers = newPassengers;
+    }
 
     public float CurrentSpeed { get { return speed; } }
 
@@ -89,6 +105,7 @@ public class TrainController : MonoBehaviour
                     offset = 0f;
                     speed = 0f;
                     timer = dwellTime;
+                    passengerWait = 0f;
                     phase = Phase.Dwell;
                 }
                 break;
@@ -96,7 +113,10 @@ public class TrainController : MonoBehaviour
             case Phase.Dwell:
             {
                 // Двери открыты (или открываются); перед закрытием мигает огонёк.
-                timer -= dt;
+                // Путь к дверям занят — время стоянки замирает на пороге предупреждения (не дольше maxPassengerWait).
+                bool wait = passengers != null && passengers.Busy && passengerWait < maxPassengerWait;
+                if (wait && timer - dt <= warningTime) passengerWait += dt;
+                else timer -= dt;
                 if (doors != null) doors.Step(true, timer <= warningTime, dt);
                 if (timer <= 0f) phase = doors != null ? Phase.Closing : Phase.Departing;
                 break;

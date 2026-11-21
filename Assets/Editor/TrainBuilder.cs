@@ -33,7 +33,7 @@ public static class TrainBuilder
     private static readonly List<Vector3> leafOffsets = new List<Vector3>();
     private static readonly List<Transform> doorways = new List<Transform>();
 
-    public static void Build(Transform parent, WaypointPath track, Vector3 stopPosition)
+    public static TrainController Build(Transform parent, WaypointPath track, Vector3 stopPosition)
     {
         Materials();
         wheelsets.Clear();
@@ -65,6 +65,7 @@ public static class TrainBuilder
         TrainDoors doors = train.AddComponent<TrainDoors>();
         doors.Configure(leaves.ToArray(), leafOffsets.ToArray(), doorways.ToArray());
         controller.Configure(track, cars, lags, BogieHalfBase, wheelsets.ToArray(), WheelRadius, doors);
+        return controller;
     }
 
     private static void Materials()

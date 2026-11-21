@@ -23,6 +23,7 @@ public class TrainDoors : MonoBehaviour
 
     public bool IsClosed { get { return openness <= 0f; } }
     public bool IsOpen { get { return openness >= 1f; } }
+    public Transform[] Doorways { get { return doorways; } }
 
     // Вызывается сборщиком сцены (TrainBuilder).
     public void Configure(Transform[] newLeaves, Vector3[] newOpenOffsets, Transform[] newDoorways)

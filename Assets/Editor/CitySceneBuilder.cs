@@ -37,6 +37,8 @@ public static class CitySceneBuilder
     private static TrafficLight[,] signalNS;   // [ix, iz] — сигнал для движения север–юг
     private static TrafficLight[,] signalEW;   // [ix, iz] — сигнал для движения запад–восток
 
+    private static WaypointPath stationWalk;   // маршрут пешеходов к вокзалу (для посадки и высадки)
+    private static ObjectPool stationPool;
     private static Material asphalt, padMaterial, plazaMaterial, lineMaterial, grass, trunk, lampGlow, metal, glassBand;
     private static Material[] leaves;
     private static Material[] buildingMaterials;
@@ -760,6 +762,7 @@ public static class CitySceneBuilder
                     Wp(sign, end, zBack), Wp(sign, xBack, zBack), Wp(sign, xBack, start)
                 }, null);
             Walkers(walk, sign > 0 ? b : a, 3);
+            if (sign > 0) { stationWalk = walk; stationPool = b; }
         }
     }
 
@@ -817,9 +820,28 @@ public static class CitySceneBuilder
     }
 
     // Локомотив и три вагона (TrainBuilder) по оси пути RailwayBuilder.Track; центр состава встаёт у середины платформы.
+    // Посадка и высадка (StationPassengers): от входа на маршруте Walk_Station по тротуару и пандусу на платформу,
+    // проход вдоль вагонов на z = TrackZ + 3 (между линией безопасности и зданием вокзала), к порогу двери.
     private static void BuildTrain(Transform parent)
     {
-        TrainBuilder.Build(parent, RailwayBuilder.Track, new Vector3(0f, RailwayBuilder.RailTop, TrackZ));
+        TrainController train = TrainBuilder.Build(parent, RailwayBuilder.Track, new Vector3(0f, RailwayBuilder.RailTop, TrackZ));
+
+        float x = TransitHubBuilder.EntranceX + 1f, p = PadHeight, top = RailwayBuilder.PlatformTop;
+        float rampTop = 0.4f, rampFront = TrackZ + 11f, rampBack = TrackZ + 8f;   // пандус платформы: z −114…−117, верх 0.4
+        Vector3[] route =
+        {
+            new Vector3(x, p, TransitHubBuilder.FrontWalkZ + 0.15f),   // вход — точка разворота маршрута Walk_Station
+            new Vector3(x, p, rampFront + 0.1f),
+            new Vector3(x, rampTop, rampFront - 0.15f),
+            new Vector3(x, rampTop, rampBack + 0.15f),
+            new Vector3(x, top, rampBack - 0.15f),
+            new Vector3(x, top, TrackZ + 3f),
+        };
+        Vector3 join = new Vector3(x, p, TransitHubBuilder.FrontWalkZ - 0.5f);   // обратная половина тротуара Walk_Station
+
+        StationPassengers passengers = train.gameObject.AddComponent<StationPassengers>();
+        passengers.Configure(train, train.GetComponent<TrainDoors>(), stationPool, stationWalk, route, join, RailwayBuilder.PlatformEdgeZ);
+        train.SetPassengers(passengers);
     }
 
     // ---------- Аэродром и самолёт ----------

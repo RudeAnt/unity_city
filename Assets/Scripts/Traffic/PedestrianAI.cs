@@ -30,6 +30,17 @@ public class PedestrianAI : MonoBehaviour
     private float personalSpeed;
     private float heightScale = 1f;
 
+    public WaypointPath CurrentPath { get { return path; } }
+    public float Distance { get { return distance; } }
+    public bool AtPathEnd { get { return path != null && !path.loop && distance >= path.Length - 0.05f; } }
+
+    // Перевод на другой путь без смены скина, роста и скорости (посадка и высадка на вокзале, StationPassengers).
+    public void Redirect(WaypointPath newPath, float startDistance)
+    {
+        path = newPath;
+        distance = startDistance;
+    }
+
     // Вызывается сборщиком префаба (PrefabFactory): ссылки на аниматор, рендерер, скины и измеренную скорость шага.
     public void Configure(Animator newAnimator, Renderer newRenderer, Material[] newSkins, float newStrideSpeed)
     {
