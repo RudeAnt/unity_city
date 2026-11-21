@@ -8,6 +8,8 @@ using static BuildKit;
 // (модели Kenney train-kit игрушечных пропорций и без салона, поэтому не подошли). У вагона: кузов с оконными
 // проёмами и простенками, полупрозрачные стёкла (Standard, режим Fade), сиденья в салоне, крыша, гармошки
 // переходов, две тележки с рамами и колёсными парами (колёса со спицей-меткой, чтобы было видно вращение).
+// У каждого вагона две раздвижные двери со стороны платформы (левый борт по ходу, −X): проёмы в боковине,
+// створки (низ — окраска кузова, верх — стекло) и зоны проверки проёма для TrainDoors.
 // У локомотива — кабина с наклонным лобовым стеклом, пультом и креслами, фары, решётки, оборудование на крыше.
 // Начало координат вагона — середина на уровне головки рельса, +Z — вперёд. Движение — TrainController.
 public static class TrainBuilder
@@ -22,14 +24,22 @@ public static class TrainBuilder
     private const float WallX = 1.41f, WallT = 0.08f;
     private const float FloorY = 1.15f, WindowY0 = 1.95f, WindowY1 = 2.85f, RoofY = 3.55f;
     private const float AxleHalfBase = 1.1f;    // от шкворня тележки до оси колёсной пары
+    private const float DoorCenter = 5.8f, DoorHalf = 0.55f;   // двери у концов вагона: середина ±5.8 м, проём 1.1 м
+    private const float LeafLength = 1.2f, LeafSlide = 1.2f;   // створка шире проёма, отъезжает к середине вагона
 
     private static Material body, roof, dark, stripe, glass, seat, seatFrame, wheel, wheelMark, headlight, taillight;
     private static readonly List<Transform> wheelsets = new List<Transform>();
+    private static readonly List<Transform> leaves = new List<Transform>();
+    private static readonly List<Vector3> leafOffsets = new List<Vector3>();
+    private static readonly List<Transform> doorways = new List<Transform>();
 
     public static void Build(Transform parent, WaypointPath track, Vector3 stopPosition)
     {
         Materials();
         wheelsets.Clear();
+        leaves.Clear();
+        leafOffsets.Clear();
+        doorways.Clear();
 
         GameObject stop = Empty("TrainStop", parent, stopPosition);
         GameObject train = Empty("Train", parent, stopPosition);
@@ -52,7 +62,9 @@ public static class TrainBuilder
         controller.visualsRoot = visuals;
         controller.approachDistance = 300f;
         controller.departDistance = 300f;
-        controller.Configure(track, cars, lags, BogieHalfBase, wheelsets.ToArray(), WheelRadius);
+        TrainDoors doors = train.AddComponent<TrainDoors>();
+        doors.Configure(leaves.ToArray(), leafOffsets.ToArray(), doorways.ToArray());
+        controller.Configure(track, cars, lags, BogieHalfBase, wheelsets.ToArray(), WheelRadius, doors);
     }
 
     private static void Materials()
@@ -103,7 +115,8 @@ public static class TrainBuilder
     }
 
     // Общее для вагона и локомотива: пол, оборудование под полом, низ и верх боковин, полоса, крыша, тележки.
-    private static void Shell(Transform car, float wallFront)
+    // doors — на левом борту вырезаются дверные проёмы (низ боковины и полоса идут кусками).
+    private static void Shell(Transform car, float wallFront, bool doors)
     {
         float wallLength = wallFront + CarLength * 0.5f;
         float wallCenter = (wallFront - CarLength * 0.5f) * 0.5f;
@@ -112,11 +125,17 @@ public static class TrainBuilder
         for (int side = -1; side <= 1; side += 2)
         {
             string s = side < 0 ? "L" : "R";
-            Part("WallLower" + s, car, new Vector3(side * WallX, (FloorY + WindowY0) * 0.5f, wallCenter),
-                new Vector3(WallT, WindowY0 - FloorY, wallLength), body);
+            float[] runs = doors && side < 0
+                ? new[] { -CarLength * 0.5f, -DoorCenter - DoorHalf, -DoorCenter + DoorHalf, DoorCenter - DoorHalf, DoorCenter + DoorHalf, CarLength * 0.5f }
+                : new[] { -CarLength * 0.5f, wallFront };
+            for (int i = 0; i < runs.Length; i += 2)
+            {
+                float c = (runs[i] + runs[i + 1]) * 0.5f, l = runs[i + 1] - runs[i];
+                Part("WallLower" + s, car, new Vector3(side * WallX, (FloorY + WindowY0) * 0.5f, c), new Vector3(WallT, WindowY0 - FloorY, l), body);
+                Part("Stripe" + s, car, new Vector3(side * (Half + 0.005f), 1.78f, doors ? c : 0f), new Vector3(0.02f, 0.14f, doors ? l : CarLength), stripe);
+            }
             Part("WallUpper" + s, car, new Vector3(side * WallX, (WindowY1 + RoofY) * 0.5f, wallCenter),
                 new Vector3(WallT, RoofY - WindowY1, wallLength), body);
-            Part("Stripe" + s, car, new Vector3(side * (Half + 0.005f), 1.78f, 0f), new Vector3(0.02f, 0.14f, CarLength), stripe);
         }
         Part("Roof", car, new Vector3(0f, RoofY + 0.07f, 0f), new Vector3(Half * 2f + 0.1f, 0.14f, CarLength + 0.1f), roof);
         Bogie(car, BogieHalfBase);
@@ -160,16 +179,19 @@ public static class TrainBuilder
     {
         body = Mat("TrainWagon", C(60, 110, 160));
         Transform car = Car(parent, "Wagon" + number);
-        Shell(car, CarLength * 0.5f);
+        Shell(car, CarLength * 0.5f, true);
         End(car, 1f, true);
         End(car, -1f, true);
 
         float windowY = (WindowY0 + WindowY1) * 0.5f, windowH = WindowY1 - WindowY0;
         float[] piers = { -6.5f, -5.2f, -3.2f, -2.4f, -0.4f, 0.4f, 2.4f, 3.2f, 5.2f, 6.5f };   // пары [начало, конец]
+        float[] doorPiers = { -6.5f, -DoorCenter - DoorHalf, -3.2f, -2.4f, -0.4f, 0.4f, 2.4f, 3.2f, DoorCenter + DoorHalf, 6.5f };
         float[] bays = { -4.2f, -1.4f, 1.4f, 4.2f };
         for (int side = -1; side <= 1; side += 2)
         {
             string s = side < 0 ? "L" : "R";
+            if (side < 0) piers = doorPiers;   // со стороны платформы крайние простенки заняты дверями
+            else piers = new[] { -6.5f, -5.2f, -3.2f, -2.4f, -0.4f, 0.4f, 2.4f, 3.2f, 5.2f, 6.5f };
             for (int i = 0; i < piers.Length; i += 2)
             {
                 Part("Pier" + s, car, new Vector3(side * WallX, windowY, (piers[i] + piers[i + 1]) * 0.5f),
@@ -183,7 +205,20 @@ public static class TrainBuilder
                 Part("SeatBack", car, new Vector3(x, FloorY + 0.8f, z - 0.4f), new Vector3(0.95f, 0.65f, 0.1f), seatFrame);
             }
         }
+        Door(car, -DoorCenter);
+        Door(car, DoorCenter);
         return car;
+    }
+
+    // Раздвижная дверь на левом борту: створка снаружи кузова (низ — окраска, верх — стекло) и зона проверки проёма.
+    private static void Door(Transform car, float z)
+    {
+        Transform leaf = Empty("DoorLeaf", car, new Vector3(-(Half + 0.03f), 0f, z)).transform;
+        Part("Panel", leaf, new Vector3(0f, (FloorY + WindowY0) * 0.5f, 0f), new Vector3(0.05f, WindowY0 - FloorY, LeafLength), body);
+        Part("Glass", leaf, new Vector3(0f, (WindowY0 + WindowY1) * 0.5f, 0f), new Vector3(0.03f, WindowY1 - WindowY0, LeafLength), glass);
+        leaves.Add(leaf);
+        leafOffsets.Add(new Vector3(0f, 0f, -Mathf.Sign(z) * LeafSlide));
+        doorways.Add(Empty("Doorway", car, new Vector3(-(Half + 0.45f), FloorY + 0.95f, z)).transform);
     }
 
     // Локомотив: машинное отделение с решётками, кабина спереди (z > 3.8) с окнами, пультом и двумя креслами.
@@ -192,7 +227,7 @@ public static class TrainBuilder
         body = Mat("TrainLoco", C(190, 45, 40));
         Transform car = Car(parent, "Locomotive");
         const float front = 5.9f, cab = 3.8f, pillar = 5.3f;
-        Shell(car, front);
+        Shell(car, front, false);
         End(car, -1f, true);
 
         float windowY = (WindowY0 + WindowY1) * 0.5f, windowH = WindowY1 - WindowY0;

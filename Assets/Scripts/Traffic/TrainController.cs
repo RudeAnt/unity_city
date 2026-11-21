@@ -6,6 +6,8 @@ using UnityEngine;
 // Состав идёт по пути (WaypointPath) с изгибами: каждый вагон стоит на расстоянии «пройдено − смещение вагона»,
 // его центр и поворот считаются по двум тележкам (хорда пути), поэтому на кривой вагоны поворачиваются
 // по одному, как у настоящего поезда. Колёсные пары крутятся со скоростью v / r.
+// Двери (TrainDoors): после полной остановки открываются, за warningTime до конца стоянки мигает огонёк,
+// по таймеру двери закрываются (даже если кто-то не успел), и поезд трогается только при свободных проёмах.
 public class TrainController : MonoBehaviour
 {
     public Transform stationStop;         // точка, где должен встать центр поезда
@@ -30,7 +32,11 @@ public class TrainController : MonoBehaviour
     [SerializeField] private Transform[] wheelsets;       // колёсные пары (ось вращения — локальная X)
     [SerializeField] private float wheelRadius = 0.46f;   // радиус колеса по кругу катания, м
 
-    private enum Phase { Arriving, Dwell, Departing, Away }
+    [Header("Двери")]
+    [SerializeField] private TrainDoors doors;
+    [SerializeField] private float warningTime = 2f;      // огонёк мигает за столько секунд до закрытия, с
+
+    private enum Phase { Arriving, Dwell, Closing, Holding, Departing, Away }
 
     private Phase phase;
     private Vector3 stopPosition;
@@ -43,10 +49,11 @@ public class TrainController : MonoBehaviour
 
     public float CurrentSpeed { get { return speed; } }
 
-    // Вызывается сборщиком сцены (RailwayBuilder): путь, вагоны с их смещениями и колёсные пары.
+    // Вызывается сборщиком сцены (TrainBuilder): путь, вагоны с их смещениями, колёсные пары и двери.
     public void Configure(WaypointPath newTrack, Transform[] newCars, float[] newOffsets, float newBogieHalfBase,
-        Transform[] newWheelsets, float newWheelRadius)
+        Transform[] newWheelsets, float newWheelRadius, TrainDoors newDoors)
     {
+        doors = newDoors;
         track = newTrack;
         cars = newCars;
         carOffsets = newOffsets;
@@ -88,8 +95,25 @@ public class TrainController : MonoBehaviour
             }
             case Phase.Dwell:
             {
+                // Двери открыты (или открываются); перед закрытием мигает огонёк.
                 timer -= dt;
-                if (timer <= 0f) phase = Phase.Departing;
+                if (doors != null) doors.Step(true, timer <= warningTime, dt);
+                if (timer <= 0f) phase = doors != null ? Phase.Closing : Phase.Departing;
+                break;
+            }
+            case Phase.Closing:
+            {
+                // Закрываются по таймеру, кто бы ни стоял в проёме.
+                doors.Step(false, true, dt);
+                if (doors.IsClosed) phase = Phase.Holding;
+                break;
+            }
+            case Phase.Holding:
+            {
+                // Двери закрыты, но перед проёмом кто-то стоит — ждём; иначе трогаемся.
+                bool blocked = doors.DoorwayBlocked();
+                doors.Step(false, blocked, dt);
+                if (!blocked) phase = Phase.Departing;
                 break;
             }
             case Phase.Departing:
